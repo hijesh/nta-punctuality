@@ -43,12 +43,30 @@ NEEDED_FILES = [
 ]
 
 
-def download_static_gtfs() -> bytes:
-    print(f"Downloading static schedule from:\n  {STATIC_GTFS_URL}")
-    response = requests.get(STATIC_GTFS_URL, timeout=120)
-    response.raise_for_status()
-    print(f"Downloaded {len(response.content) / 1_000_000:.1f} MB.")
-    return response.content
+# The download is streamed to this file instead of being held in memory.
+# Holding the whole nationwide zip as bytes (and letting requests join its
+# chunks into one buffer) was a big part of the rebuild's memory peak.
+ZIP_TEMP_PATH = DB_PATH + ".zip.tmp"
+
+
+def download_static_gtfs() -> str:
+    """Streams the static GTFS zip to ZIP_TEMP_PATH and returns that path."""
+    print(f"Downloading static schedule from:\n  {STATIC_GTFS_URL}", flush=True)
+    os.makedirs(DATA_DIR, exist_ok=True)
+    try:
+        with requests.get(STATIC_GTFS_URL, timeout=120, stream=True) as response:
+            response.raise_for_status()
+            size = 0
+            with open(ZIP_TEMP_PATH, "wb") as out:
+                for block in response.iter_content(chunk_size=1024 * 1024):
+                    out.write(block)
+                    size += len(block)
+    except BaseException:
+        if os.path.exists(ZIP_TEMP_PATH):
+            os.remove(ZIP_TEMP_PATH)
+        raise
+    print(f"Downloaded {size / 1_000_000:.1f} MB.", flush=True)
+    return ZIP_TEMP_PATH
 
 
 # Rows processed at a time when loading each CSV into SQLite. Reading a
@@ -58,10 +76,12 @@ def download_static_gtfs() -> bytes:
 # 512MB limit and got the process killed (with no Python traceback, since
 # it's an external kill, not a catchable exception). Processing in bounded
 # chunks keeps peak memory usage roughly constant regardless of file size.
-CHUNK_SIZE = 50_000
+CHUNK_SIZE = 20_000
 
 
-def load_into_sqlite(zip_bytes: bytes):
+def load_into_sqlite(zip_source):
+    """zip_source is a path to the downloaded zip (preferred - nothing is
+    held in memory) or the raw zip bytes."""
     os.makedirs(DATA_DIR, exist_ok=True)
 
     # Build into a temporary file, then atomically swap it into place at
@@ -75,8 +95,17 @@ def load_into_sqlite(zip_bytes: bytes):
         os.remove(temp_path)
 
     conn = sqlite3.connect(temp_path)
+    # This file is a throwaway build that gets discarded if anything fails,
+    # so skip the journal and fsyncs, and keep SQLite's page cache small
+    # (~8MB) so the rebuild's memory use stays flat.
+    conn.execute("PRAGMA journal_mode=OFF")
+    conn.execute("PRAGMA synchronous=OFF")
+    conn.execute("PRAGMA cache_size=-8000")
 
-    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as z:
+    zip_file = (io.BytesIO(zip_source)
+                if isinstance(zip_source, (bytes, bytearray)) else zip_source)
+
+    with zipfile.ZipFile(zip_file) as z:
         available = z.namelist()
 
         for filename in NEEDED_FILES:
@@ -120,8 +149,12 @@ def load_into_sqlite(zip_bytes: bytes):
 
 
 def main():
-    zip_bytes = download_static_gtfs()
-    load_into_sqlite(zip_bytes)
+    zip_path = download_static_gtfs()
+    try:
+        load_into_sqlite(zip_path)
+    finally:
+        if os.path.exists(zip_path):
+            os.remove(zip_path)
 
 
 if __name__ == "__main__":

@@ -18,7 +18,9 @@ Run it with:
 Then open http://localhost:5000 in a browser on the same computer.
 """
 
+import ctypes
 import functools
+import gc
 import html
 import os
 import threading
@@ -491,14 +493,37 @@ def ensure_static_data_ready():
     if not needs_refresh:
         return
 
+    lib.schedule_refresh_in_progress.set()
     try:
-        zip_bytes = setup_static_data.download_static_gtfs()
-        setup_static_data.load_into_sqlite(zip_bytes)
+        # The zip is streamed to a file on the disk rather than held in
+        # memory, so a rebuild no longer needs a whole copy of it in RAM.
+        zip_path = setup_static_data.download_static_gtfs()
+        setup_static_data.load_into_sqlite(zip_path)
     except Exception as e:
-        print(f"WARNING: failed to refresh static schedule data ({e}).")
+        print(f"WARNING: failed to refresh static schedule data ({e}).",
+              flush=True)
         if not os.path.exists(lib.DB_PATH):
             print("FATAL: no schedule database is available at all - "
-                  "departures cannot be served until this succeeds.")
+                  "departures cannot be served until this succeeds.",
+                  flush=True)
+    finally:
+        try:
+            os.remove(setup_static_data.ZIP_TEMP_PATH)
+        except FileNotFoundError:
+            pass
+        lib.schedule_refresh_in_progress.clear()
+        release_memory()
+
+
+def release_memory():
+    """Hands freed memory back to the OS after a rebuild. Python/glibc
+    otherwise keep the rebuild's peak footprint resident, which leaves less
+    headroom for the next one."""
+    gc.collect()
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:
+        pass  # not glibc (e.g. local Windows/macOS) - nothing to do
 
 
 def static_data_refresher_loop():

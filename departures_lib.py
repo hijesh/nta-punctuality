@@ -7,6 +7,7 @@ pulled into reusable functions instead of being duplicated.
 
 import os
 import sqlite3
+import threading
 import time
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -48,6 +49,14 @@ WEEKDAY_COLUMNS = ["monday", "tuesday", "wednesday", "thursday",
 _live_cache = {"data": {"stops": {}, "cancelled_trips": set()}, "fetched_at": 0}
 _CACHE_TTL_SECONDS = 60
 
+# Set by app.py while the daily schedule database rebuild is running. The
+# rebuild is the most memory-hungry thing this service does, and fetching +
+# parsing the nationwide live feed is the second most. Doing both at once
+# is what pushed the 512MB instance over its limit (OOM kills landing a few
+# minutes after each 6-hourly refresh check), so live fetches are paused
+# for the few minutes a rebuild takes.
+schedule_refresh_in_progress = threading.Event()
+
 
 def get_cached_live_delays(api_key: str):
     """Returns the live data dict, only calling the real API if the cached
@@ -55,6 +64,15 @@ def get_cached_live_delays(api_key: str):
     now = time.time()
     if now - _live_cache["fetched_at"] < _CACHE_TTL_SECONDS:
         return _live_cache["data"]
+
+    if schedule_refresh_in_progress.is_set():
+        # Serve the last good (slightly stale) data if there is any;
+        # otherwise report "live data unavailable" - callers already
+        # handle RequestException by falling back to scheduled times only.
+        if _live_cache["fetched_at"]:
+            return _live_cache["data"]
+        raise requests.exceptions.ConnectionError(
+            "Schedule refresh in progress; live data paused")
 
     data = fetch_live_delays(api_key)
     _live_cache["data"] = data
