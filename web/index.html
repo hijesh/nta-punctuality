@@ -14,2196 +14,829 @@
 <meta property="og:image" content="https://REPLACE-WITH-YOUR-RENDER-URL.onrender.com/icons/icon-512.png" />
 <meta name="twitter:card" content="summary" />
 
-<link rel="manifest" href="/manifest.json" />
-<meta name="theme-color" content="#005a9c" />
+<meta name="theme-color" content="#E6ECF1" />
 <script>
-  // Set theme before first paint, so there's no flash of the wrong theme
-  (function() {
-    var saved = localStorage.getItem('theme');
-    if (saved === 'light') document.documentElement.setAttribute('data-theme', 'light');
-  })();
+  // Set before first paint, so the wrong colours never flash. Dark until told otherwise
+  document.documentElement.dataset.theme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
 </script>
+<link rel="manifest" href="/manifest.json" />
 <link rel="icon" href="/icons/icon-192.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;900&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0a0e14;
-    --panel: #11161f;
-    --panel-edge: #1c2430;
-    --amber: #ffb020;
-    --on-amber: #16110a;
-    --green: #3ddc84;
-    --red: #ff5c5c;
-    --text-dim: #6b7686;
-    --text: #e7ebf0;
-    --board-bg: #050708;
-    --hover-bg: #1a212c;
-    --input-bg: #0d1218;
-    --banner-grad-1: #1d3a2c;
-    --banner-grad-2: #142a20;
+    --navy: #10233A; --signal: #FFC91F; --alarm: #A3171F;
+    --ground: #E6ECF1; --surface: #FFFFFF; --ink: #10233A; --sub: #42546A; --line: #B9C5D0; --live: #006B4F; --late: #A3171F;
+    --strong: #10233A; --on-strong: #FFFFFF;
+    color-scheme: light;
   }
-
-  [data-theme="light"] {
-    --bg: #f7f5f0;
-    --panel: #ffffff;
-    --panel-edge: #e5e1d8;
-    --amber: #b45309;
-    --on-amber: #ffffff;
-    --green: #15803d;
-    --red: #b91c1c;
-    --text-dim: #8a8578;
-    --text: #1a1a1a;
-    --board-bg: #ffffff;
-    --hover-bg: #f0ede4;
-    --input-bg: #ffffff;
-    --banner-grad-1: #e3f3e9;
-    --banner-grad-2: #d3ecdc;
+  [data-theme="dark"] {
+    --ground: #0D1A29; --surface: #15273B; --ink: #EEF3F7; --sub: #AAB9C8; --line: #31465C; --live: #62D6AE; --late: #FF9C9C;
+    --strong: #EEF3F7; --on-strong: #10233A;
+    color-scheme: dark;
   }
-
   * { box-sizing: border-box; }
-
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Inter', system-ui, sans-serif;
-    min-height: 100vh;
-    padding-bottom: 3rem;
-  }
-
-  header {
-    padding: 1.75rem 1.25rem 1rem;
-    border-bottom: 1px solid var(--panel-edge);
-  }
-
-  .header-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  header .eyebrow {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.7rem;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--amber);
-    margin: 0 0 0.35rem;
-  }
-
-  #themeToggle {
-    background: none;
-    border: 1px solid var(--panel-edge);
-    border-radius: 8px;
-    color: var(--text-dim);
-    font-size: 0.95rem;
-    padding: 0.2rem 0.5rem;
-    cursor: pointer;
-    line-height: 1;
-  }
-  #themeToggle:hover { border-color: var(--amber); color: var(--amber); }
-
-  header h1 {
-    margin: 0;
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-
-  .search-wrap {
-    max-width: 640px;
-    margin: 1.25rem auto 0;
-    padding: 0 1.25rem;
-    position: relative;
-  }
-
-  #nearbyStopsBtn {
-    display: block;
-    max-width: 640px;
-    margin: 0.6rem auto 0;
-    padding: 0.55rem 1rem;
-    background: none;
-    border: 1px solid var(--panel-edge);
-    border-radius: 10px;
-    color: var(--text-dim);
-    font-size: 0.85rem;
-    font-family: inherit;
-    cursor: pointer;
-    width: calc(100% - 2.5rem);
-  }
-  #nearbyStopsBtn:hover { border-color: var(--amber); color: var(--amber); }
-  #nearbyStopsBtn:disabled { opacity: 0.6; cursor: default; }
-
-  #stopSearch {
-    width: 100%;
-    padding: 0.85rem 1rem;
-    font-size: 1rem;
-    background: var(--panel);
-    border: 1px solid var(--panel-edge);
-    border-radius: 10px;
-    color: var(--text);
-    font-family: inherit;
-  }
-
-  #stopSearch:focus {
-    outline: none;
-    border-color: var(--amber);
-  }
-
-  #searchResults {
-    position: absolute;
-    left: 1.25rem;
-    right: 1.25rem;
-    top: calc(100% + 4px);
-    background: var(--panel);
-    border: 1px solid var(--panel-edge);
-    border-radius: 10px;
-    overflow: hidden;
-    z-index: 10;
-    max-height: 260px;
-    overflow-y: auto;
-  }
-
-  .search-result {
-    padding: 0.7rem 1rem;
-    cursor: pointer;
-    border-bottom: 1px solid var(--panel-edge);
-    font-size: 0.92rem;
-  }
-  .search-result:last-child { border-bottom: none; }
-  .search-result:hover { background: var(--hover-bg); }
-  .search-result .sid {
-    color: var(--text-dim);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
-    margin-left: 0.5rem;
-  }
-  .search-result .result-direction {
-    color: var(--amber);
-    font-size: 0.78rem;
-    margin-left: 0.5rem;
-  }
-
-  #stopNameLabel .stop-direction {
-    color: var(--amber);
-    font-size: 0.85rem;
-    font-weight: 500;
-  }
-
-  main {
-    max-width: 640px;
-    margin: 1.5rem auto;
-    padding: 0 1.25rem;
-  }
-
-  #boardHeader {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 0.75rem;
-    gap: 0.75rem;
-  }
-
-  #boardHeader .title-row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-  }
-
-  #boardHeader h2 {
-    margin: 0;
-    font-size: 1.1rem;
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  #favouriteToggle {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 1.25rem;
-    line-height: 1;
-    padding: 0;
-    color: var(--text-dim);
-    flex-shrink: 0;
-  }
-  #favouriteToggle.active { color: var(--amber); }
-
-  #favouritesRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0 0 1.1rem;
-  }
-
-  .fav-chip {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: var(--panel);
-    border: 1px solid var(--panel-edge);
-    border-radius: 999px;
-    padding: 0.4rem 0.5rem 0.4rem 0.75rem;
-    font-size: 0.82rem;
-  }
-  .fav-chip:hover { border-color: var(--amber); }
-  .fav-chip.active-chip { border-color: var(--amber); color: var(--amber); }
-
-  .fav-chip-label { cursor: pointer; }
-
-  .fav-chip-remove {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--hover-bg);
-    border: none;
-    color: var(--text-dim);
-    cursor: pointer;
-    flex-shrink: 0;
-    padding: 0;
-  }
-  .fav-chip-remove:hover { background: var(--red); color: #ffffff; }
-
-  #activeAlertsPanel {
-    background: var(--panel);
-    border: 1px solid var(--panel-edge);
-    border-radius: 10px;
-    padding: 0.75rem 0.9rem;
-    margin: 0.6rem 0;
-  }
-  .active-alerts-header {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.68rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--amber);
-    margin-bottom: 0.5rem;
-  }
-  .active-alert-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.45rem 0;
-    border-bottom: 1px solid var(--panel-edge);
-    cursor: pointer;
-  }
-  .active-alert-row:last-child { border-bottom: none; }
-  .active-alert-row:hover .active-alert-label { color: var(--amber); }
-  .active-alert-label {
-    font-size: 0.82rem;
-    color: var(--text);
-  }
-  .active-alert-meta {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.7rem;
-    color: var(--text-dim);
-    display: block;
-    margin-top: 0.1rem;
-  }
-  .active-alert-clear {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--hover-bg);
-    border: none;
-    color: var(--text-dim);
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .active-alert-clear:hover { background: var(--red); color: #ffffff; }
-
-  .fav-chip .walk-info {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
-    color: var(--text-dim);
-  }
-
-  #enableAlertsBtn {
-    display: block;
-    width: 100%;
-    margin: 0 0 1.1rem;
-    padding: 0.65rem 1rem;
-    background: var(--panel);
-    border: 1px dashed var(--panel-edge);
-    border-radius: 10px;
-    color: var(--text-dim);
-    font-size: 0.85rem;
-    cursor: pointer;
-    text-align: left;
-  }
-  #enableAlertsBtn:hover { border-color: var(--amber); color: var(--amber); }
-
-  #leaveNowBanner {
-    background: linear-gradient(135deg, var(--banner-grad-1), var(--banner-grad-2));
-    border: 1px solid var(--green);
-    border-radius: 10px;
-    padding: 0.9rem 1rem;
-    margin-bottom: 1.1rem;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--green);
-  }
-
-  #alertSetBanner {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    background: rgba(255, 176, 32, 0.1);
-    border: 1px solid var(--amber);
-    border-radius: 10px;
-    padding: 0.75rem 0.9rem;
-    margin-bottom: 0.9rem;
-    font-size: 0.85rem;
-    color: var(--amber);
-  }
-  #alertSetDirectionsBtn {
-    background: var(--amber);
-    color: var(--on-amber);
-    text-decoration: none;
-    padding: 0.4rem 0.75rem;
-    border-radius: 8px;
-    font-size: 0.8rem;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-
-  #alertFilterRow {
-    display: none;
-  }
-
-  #lastUpdated {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
-    color: var(--text-dim);
-  }
-
-  .board {
-    background: var(--board-bg);
-    border: 1px solid var(--panel-edge);
-    border-radius: 10px;
-    overflow: hidden;
-    font-family: 'JetBrains Mono', monospace;
-  }
-
-  .row {
-    position: relative;
-    display: grid;
-    grid-template-columns: 2.4rem 1fr 2.6rem auto auto;
-    gap: 0.6rem;
-    align-items: center;
-    padding: 0.55rem 0.75rem;
-    border-bottom: 1px solid var(--panel-edge);
-    font-size: 0.85rem;
-  }
-  .row:last-child { border-bottom: none; }
-
-  .row .route {
-    font-weight: 700;
-    text-align: left;
-    color: var(--text);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-  }
-
-  .op-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.5rem;
-    height: 0.95rem;
-    padding: 0 0.15rem;
-    border-radius: 3px;
-    font-size: 0.55rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    color: #ffffff;
-    line-height: 1;
-  }
-
-  .row .headsign {
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* Without this, a grid item's minimum width defaults to its content's
-     natural size - meaning a long, unbroken destination name would force
-     this column wider than its assigned space, pushing the bell/share
-     icons off the visible edge on mobile. This lets it shrink properly
-     so the overflow/ellipsis rule above can actually take effect. */
-  .row > div:nth-child(2) {
-    min-width: 0;
-    overflow: hidden;
-  }
-  .row .sched {
-    font-size: 0.7rem;
-    color: var(--text-dim);
-    display: block;
-    margin-top: 0.1rem;
-    text-transform: none;
-    letter-spacing: normal;
-  }
-
-  .row .due {
-    text-align: right;
-  }
-  .row .due .mins {
-    font-weight: 700;
-    font-size: 0.95rem;
-  }
-
-  .on-time { color: var(--green); }
-  .late { color: var(--amber); }
-  .very-late { color: var(--red); }
-  .no-data { color: var(--text-dim); }
-
-  /* Cancelled service - a solid high-contrast badge rather than just
-     colored text, since relying on a subtle color shift alone isn't
-     reliable enough (outdoor glare, color-blindness, low screen brightness) */
-  .row.cancelled-row {
-    background: rgba(220, 38, 38, 0.18);
-    box-shadow: inset 4px 0 0 #dc2626;
-  }
-  .cancelled-label {
-    display: inline-block;
-    background: #dc2626;
-    color: #ffffff !important;
-    font-weight: 800 !important;
-    font-size: 0.68rem !important;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    padding: 0.2rem 0.4rem;
-    border-radius: 4px;
-    line-height: 1;
-  }
-  .sched-strike {
-    text-decoration: line-through;
-    opacity: 0.7;
-  }
-
-  .row-bell {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 0.95rem;
-    color: var(--text-dim);
-    padding: 0.1rem 0 0.1rem 0.4rem;
-    line-height: 1;
-    flex-shrink: 0;
-  }
-  .row-bell:hover { color: var(--amber); }
-  .row-bell.active { color: var(--amber); }
-
-  .row-share-trip {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: var(--text-dim);
-    padding: 0.1rem 0.2rem;
-    line-height: 1;
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-  }
-  .row-share-trip:hover { color: var(--green); }
-
-  .row.alert-target {
-    background: rgba(255, 176, 32, 0.06);
-  }
-
-  .row.shared-trip-highlight {
-    background: rgba(61, 220, 132, 0.08);
-    box-shadow: inset 3px 0 0 var(--green);
-  }
-
-  #sharedTripBanner {
-    background: rgba(61, 220, 132, 0.1);
-    border: 1px solid var(--green);
-    border-radius: 10px;
-    padding: 0.75rem 0.9rem;
-    margin-bottom: 0.9rem;
-    font-size: 0.85rem;
-    color: var(--green);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  #sharedTripBanner button {
-    background: none;
-    border: none;
-    color: var(--green);
-    cursor: pointer;
-    font-size: 1rem;
-    line-height: 1;
-    flex-shrink: 0;
-  }
-
-  .board-legend {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.68rem;
-    color: var(--text-dim);
-    letter-spacing: 0.02em;
-    margin: 0.5rem 0 0;
-  }
-  .board-legend .on-time { font-weight: 700; }
-  .board-legend .no-data { font-weight: 700; }
-  .board-legend .cancelled-label { font-weight: 700; }
-
-  .bell-hint {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.75rem;
-    background: rgba(61, 220, 132, 0.1);
-    border: 1px solid var(--green);
-    border-radius: 10px;
-    padding: 0.7rem 0.9rem;
-    margin-top: 0.6rem;
-    font-size: 0.8rem;
-    color: var(--green);
-  }
-  #bellHintDismiss {
-    background: none;
-    border: none;
-    color: var(--green);
-    font-weight: 700;
-    cursor: pointer;
-    flex-shrink: 0;
-    font-size: 0.78rem;
-  }
-
-  /* Info icon + explainer next to the board title */
-  #liveInfoToggle {
-    background: none;
-    border: none;
-    color: var(--text-dim);
-    cursor: pointer;
-    font-size: 0.95rem;
-    padding: 0;
-    flex-shrink: 0;
-  }
-  #liveInfoToggle:hover { color: var(--amber); }
-
-  #liveInfoPanel {
-    background: var(--panel);
-    border: 1px solid var(--panel-edge);
-    border-radius: 10px;
-    padding: 0.75rem 0.9rem;
-    font-size: 0.8rem;
-    color: var(--text-dim);
-    margin-bottom: 0.75rem;
-    line-height: 1.5;
-  }
-  #liveInfoPanel .dot {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    margin-right: 0.35rem;
-  }
-
-  #emptyState {
-    padding: 2.5rem 1rem;
-    text-align: center;
-    color: var(--text-dim);
-    font-size: 0.95rem;
-  }
-
-  .board-skeleton {
-    background: var(--board-bg);
-    border: 1px solid var(--panel-edge);
-    border-radius: 10px;
-    overflow: hidden;
-  }
-  .sk-row {
-    display: grid;
-    grid-template-columns: 2.4rem 1fr 2.6rem auto;
-    gap: 0.6rem;
-    align-items: center;
-    padding: 0.65rem 0.75rem;
-    border-bottom: 1px solid var(--panel-edge);
-  }
-  .sk {
-    background: var(--panel-edge);
-    border-radius: 4px;
-    animation: sk-pulse 1.4s ease-in-out infinite;
-  }
-  .sk-route { height: 14px; }
-  .sk-mid { display: flex; flex-direction: column; gap: 6px; }
-  .sk-head { height: 12px; width: 70%; }
-  .sk-sched { height: 9px; width: 40%; }
-  .sk-due { height: 16px; }
-  .sk-bell { height: 16px; width: 16px; border-radius: 50%; }
-  @keyframes sk-pulse {
-    0%, 100% { opacity: 0.35; }
-    50% { opacity: 0.7; }
-  }
-
-  #installBtn {
-    display: none;
-    margin: 1.25rem auto 0;
-    padding: 0.6rem 1.1rem;
-    background: var(--amber);
-    color: var(--on-amber);
-    border: none;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 0.85rem;
-    cursor: pointer;
-  }
-
-  #shareBtn {
-    display: block;
-    margin: 0.75rem auto 0;
-    padding: 0.6rem 1.1rem;
-    background: none;
-    color: var(--text-dim);
-    border: 1px solid var(--panel-edge);
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 0.85rem;
-    font-family: inherit;
-    cursor: pointer;
-  }
-  #shareBtn:hover { border-color: var(--amber); color: var(--amber); }
-
-  .share-options {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    margin: 0.75rem 0;
-  }
-  .share-option {
-    display: block;
-    padding: 0.7rem 0.9rem;
-    background: var(--input-bg);
-    border: 1px solid var(--panel-edge);
-    border-radius: 8px;
-    color: var(--text);
-    font-size: 0.9rem;
-    text-decoration: none;
-    text-align: left;
-    font-family: inherit;
-    cursor: pointer;
-  }
-  .share-option:hover { border-color: var(--amber); }
-
-  #attribution {
-    margin: 2rem 0 0.5rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--panel-edge);
-    font-size: 0.72rem;
-    line-height: 1.6;
-    color: var(--text-dim);
-  }
-  #attribution a {
-    color: var(--text-dim);
-    text-decoration: underline;
-  }
-  #attribution a:hover { color: var(--amber); }
-
-  .hidden { display: none !important; }
-
-  /* Keeps inline SVG icons visually centered next to their text label,
-     regardless of which button/link they sit in */
-  button svg, a svg { vertical-align: -3px; flex-shrink: 0; }
-  #favouriteToggle, #themeToggle, #liveInfoToggle, #feedbackFab {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  /* Feedback button + panel */
-  #feedbackFab {
-    position: fixed;
-    right: 1.1rem;
-    bottom: 1.1rem;
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    background: var(--amber);
-    color: var(--on-amber);
-    border: none;
-    font-size: 1.3rem;
-    cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
-    z-index: 50;
-  }
-
-  #feedbackPanel, #sharePanel {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.55);
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    z-index: 60;
-  }
-
-  .feedback-panel-inner {
-    background: var(--panel);
-    border: 1px solid var(--panel-edge);
-    border-radius: 14px 14px 0 0;
-    padding: 1.2rem;
-    width: 100%;
-    max-width: 480px;
-  }
-
-  .feedback-panel-inner h3 {
-    margin: 0 0 0.3rem;
-    font-size: 1.05rem;
-  }
-
-  .feedback-hint {
-    margin: 0 0 0.75rem;
-    font-size: 0.82rem;
-    color: var(--text-dim);
-  }
-
-  #feedbackText {
-    width: 100%;
-    background: var(--input-bg);
-    border: 1px solid var(--panel-edge);
-    border-radius: 8px;
-    color: var(--text);
-    padding: 0.65rem;
-    font-family: inherit;
-    font-size: 0.9rem;
-    resize: vertical;
-  }
-  #feedbackText:focus { outline: none; border-color: var(--amber); }
-
-  .feedback-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.6rem;
-    margin-top: 0.75rem;
-  }
-
-  .feedback-actions button {
-    padding: 0.55rem 1rem;
-    border-radius: 8px;
-    border: none;
-    font-weight: 600;
-    font-size: 0.85rem;
-    cursor: pointer;
-  }
-
-  #feedbackCancel {
-    background: none;
-    border: 1px solid var(--panel-edge) !important;
-    color: var(--text-dim);
-  }
-
-  #feedbackSubmit {
-    background: var(--amber);
-    color: var(--on-amber);
-  }
-
-  #feedbackStatus {
-    margin: 0.6rem 0 0;
-    font-size: 0.82rem;
-    color: var(--green);
-  }
-
-  /* ===== Board usability: tap targets, stop header, live status, list ===== */
-
-  /* Tap targets: small icons keep their look but get a 44px hit area */
-  #favouriteToggle, #liveInfoToggle, #themeToggle,
-  .fav-chip-remove, .active-alert-clear, #bellHintDismiss {
-    position: relative;
-  }
-  #favouriteToggle::after, #liveInfoToggle::after, #themeToggle::after,
-  .fav-chip-remove::after, .active-alert-clear::after, #bellHintDismiss::after {
-    content: '';
-    position: absolute;
-    top: 50%; left: 50%;
-    width: 44px; height: 44px;
-    transform: translate(-50%, -50%);
-  }
-  /* Row actions sit side by side, so they get real 40x44 boxes instead */
-  .row {
-    grid-template-columns: 2.4rem 1fr auto 40px 40px;
-    gap: 0.4rem;
-    padding: 0.35rem 0.25rem 0.35rem 0.75rem;
-  }
-  .row-bell, .row-share-trip {
-    width: 40px;
-    height: 44px;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 8px;
-  }
-  .row-bell:active, .row-share-trip:active { background: var(--hover-bg); }
-  .row-bell svg, .row-share-trip svg { width: 18px; height: 18px; }
-  /* A cancelled row has no buttons: let the badge span the empty columns */
-  .row.cancelled-row .due { grid-column: 3 / -1; padding-right: 0.5rem; }
-
-  /* Stop name on one line, stop number + direction always visible below */
-  #boardHeader { align-items: flex-start; }
-  #boardHeader h2 {
-    white-space: normal;
-    overflow: visible;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-  #boardHeader .stop-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  #boardHeader .stop-sub {
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: var(--amber);
-    margin-top: 0.15rem;
-  }
-  #boardHeader .title-row { align-items: flex-start; }
-  #favouriteToggle, #liveInfoToggle { margin-top: 0.2rem; }
-  #lastUpdated { white-space: nowrap; padding-top: 0.25rem; }
-
-  /* Minutes are always full-strength; live tracking shown by a dot */
-  .row .due .mins.no-data { color: var(--text); }
-  .row .due { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
-  .live-dot {
-    display: inline-block;
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    background: var(--green);
-    margin-right: 4px;
-    vertical-align: 2px;
-    animation: live-pulse 2s ease-in-out infinite;
-  }
-  .delay-tag { font-size: 0.62rem; font-weight: 700; }
-  @keyframes live-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-  @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
-
-  /* Bell tip sits above the board, where people actually see it */
-  #bellHint { margin: 0 0 0.75rem; }
-
-  /* Shorter list with a "show later" button */
-  #showMoreBtn {
-    display: block;
-    width: 100%;
-    margin: 0.6rem 0 0;
-    min-height: 44px;
-    background: var(--panel);
-    border: 1px solid var(--panel-edge);
-    border-radius: 10px;
-    color: var(--text);
-    font-family: inherit;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  #showMoreBtn:active { background: var(--hover-bg); }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.3 Overpass, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  #app { max-width: 480px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; padding: 0; text-align: left; }
+  button:active, a:active { opacity: 0.75; }
+  :focus-visible { outline: 3px solid #1B7FD1; outline-offset: 2px; }
+  h1, h2, p, ul { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  h1 { font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
+  h2 { font-size: 16px; }
+  .sub { color: var(--sub); }
+  .pad { padding-left: 20px; padding-right: 20px; }
+  .top { padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .top > div, .top > .open { flex: 1; min-width: 0; min-height: 44px; }
+  .icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 8px; }
+  .icon.back { margin-left: -12px; }
+  .btn { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 52px; width: 100%; padding: 8px 16px 6px; border-radius: 8px; background: var(--navy); color: #FFFFFF; font-weight: 700; font-size: 17px; }
+  .btn.signal { background: var(--signal); color: var(--navy); }
+  .btn.ghost { background: none; color: var(--ink); border: 2px solid var(--ink); }
+  .btn:disabled { opacity: 0.7; cursor: default; }
+  .text-btn { min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  .grow { flex: 1; }
+
+  /* The answer: when to leave. Always navy on signal yellow, in both themes */
+  .hero { background: var(--signal); color: var(--navy); padding-top: 20px; padding-bottom: 12px; }
+  .hero .lead { font-size: 22px; font-weight: 700; }
+  .hero .big { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 -8px; font-weight: 900; line-height: 104px; font-size: 44px; letter-spacing: -1px; white-space: nowrap; }
+  .hero .big b { font-size: 132px; letter-spacing: -5px; font-weight: 900; }
+  .hero .big.word { font-size: 60px; letter-spacing: -2px; }
+  .hero .what { font-size: 18px; }
+  .hero .btn { margin-top: 16px; }
+  .hero .btn.ghost { color: var(--navy); border-color: var(--navy); }
+  .hero :focus-visible { outline-color: var(--navy); }
+  .walkline { margin-top: 18px; }
+  .walkline .bar { display: flex; align-items: center; height: 36px; }
+  .walkline .wait { height: 8px; border: 2px solid var(--navy); border-right: 0; }
+  .walkline .walk { min-width: 104px; height: 28px; padding-top: 2px; background: var(--navy); color: #FFFFFF; font-weight: 700; font-size: 15px; display: grid; place-items: center; white-space: nowrap; }
+  .walkline .times { display: flex; font-weight: 600; font-size: 15px; }
+  .walkline .times .w { min-width: 104px; }
+  .stepper { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .stepper .step { width: 48px; height: 48px; border: 2px solid currentColor; border-radius: 8px; font-size: 26px; font-weight: 700; text-align: center; line-height: 1; }
+  .stepper output { min-width: 84px; text-align: center; font-size: 20px; font-weight: 700; }
+  .warn { background: var(--alarm); color: #FFFFFF; padding-top: 14px; padding-bottom: 12px; font-weight: 600; }
+  .strip { background: var(--surface); padding-top: 15px; padding-bottom: 13px; }
+  .stops { padding-top: 18px; }
+  .stops li + li { border-top: 1px solid var(--line); }
+  .stops li button { width: 100%; min-height: 64px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .stops .num { font-size: 22px; font-weight: 700; white-space: nowrap; }
+  .stops .num.small { font-size: 17px; }
+  .dock { position: sticky; bottom: 0; background: var(--ground); padding-top: 12px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 10px; }
+  .find { flex: 1; height: 52px; border: 2px solid var(--ink); border-radius: 8px; background: var(--surface); display: flex; align-items: center; gap: 10px; padding: 2px 14px 0; font-size: 17px; }
+  .square { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--strong); color: var(--on-strong); }
+  .foot { font-size: 14px; color: var(--sub); padding-top: 20px; padding-bottom: 12px; }
+  .foot a { color: inherit; }
+  .foot p + p { margin-top: 8px; }
+
+  /* Stop: one row per route */
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 14px; padding-top: 4px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button { flex: none; min-width: 48px; height: 44px; padding: 2px 13px 0; border: 2px solid var(--ink); border-radius: 8px; background: var(--surface); font-weight: 700; text-align: center; }
+  .chips button[aria-pressed="true"] { background: var(--strong); color: var(--on-strong); }
+  .switch { display: flex; padding-bottom: 12px; }
+  .switch button { flex: 1; height: 44px; padding-top: 2px; border: 2px solid var(--ink); background: var(--surface); font-weight: 700; text-align: center; }
+  .switch button:first-child { border-radius: 8px 0 0 8px; }
+  .switch button:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
+  .switch button[aria-pressed="true"] { background: var(--strong); color: var(--on-strong); }
+  .routes { background: var(--surface); flex: 1; }
+  .routes > ul > li { border-bottom: 1px solid var(--line); }
+  .route { width: 100%; display: grid; grid-template-columns: minmax(58px, auto) minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 0; }
+  .tile { max-width: 92px; padding: 11px 8px 8px; border-radius: 6px; font-weight: 900; font-size: 20px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+  .tile.long { font-size: 14px; }
+  .route .to { font-size: 18px; font-weight: 700; }
+  .route .right { text-align: right; font-weight: 600; white-space: nowrap; }
+  .route .right b { font-size: 36px; font-weight: 900; line-height: 1; letter-spacing: -1px; }
+  .live { color: var(--live); }
+  .late { color: var(--late); }
+  .route .all { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  .route[aria-expanded="true"] .all svg { transform: rotate(180deg); }
+  .route .right.small b { font-size: 26px; }
+  .pair { display: flex; gap: 10px; }
+  .pair .btn:not(.ghost) { background: var(--strong); color: var(--on-strong); }
+  .detail { padding-bottom: 16px; }
+  .detail ul { margin-bottom: 8px; }
+  .detail li { display: flex; align-items: center; gap: 4px; min-height: 48px; }
+  .detail .t { flex: 1; }
+  .detail .icon[aria-pressed="true"] { background: var(--signal); color: var(--navy); }
+  .hint { padding: 16px 0 28px; }
+  .empty { padding-top: 28px; padding-bottom: 28px; display: grid; gap: 14px; }
+  .empty h2 { font-size: 22px; line-height: 1.2; }
+  .empty .btn { margin-top: 0; }
+  .loading { padding-top: 28px; padding-bottom: 28px; }
+  .walkbit { padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .walkbit .editing { flex: 1; }
+  [data-theme="light"] .moon, [data-theme="dark"] .sun { display: none; }
+
+  .searchbox { display: flex; align-items: center; gap: 4px; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 12px; }
+  .searchbox input { flex: 1; min-width: 0; height: 52px; padding: 2px 14px 0; font-size: 17px; border: 2px solid var(--ink); border-radius: 8px; background: var(--surface); }
+  .searchbox input::placeholder { color: var(--sub); opacity: 1; }
+  .findnote { padding: 14px 0; }
+  .foot .links, .walk-links { display: flex; flex-wrap: wrap; column-gap: 20px; }
+  .foot .links { color: var(--ink); font-size: 16px; padding-bottom: 8px; }
+  a.text-btn { display: inline-flex; align-items: center; color: inherit; }
+  .shared { display: flex; align-items: center; gap: 8px; padding-top: 10px; padding-bottom: 10px; background: var(--signal); color: var(--navy); }
+  .shared p { flex: 1; }
+  .shared :focus-visible { outline-color: var(--navy); }
+  .is-shared { box-shadow: inset 4px 0 0 var(--signal); padding-left: 12px; }
+  dialog { width: min(440px, calc(100vw - 32px)); padding: 20px; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink); }
+  dialog::backdrop { background: rgba(8, 17, 28, 0.6); }
+  dialog h2 { font-size: 22px; line-height: 1.2; }
+  dialog p { margin-top: 6px; }
+  dialog .btn { margin-top: 12px; text-decoration: none; }
+  dialog .btn:not(.ghost) { background: var(--strong); color: var(--on-strong); }
+  dialog textarea { display: block; width: 100%; margin-top: 14px; padding: 12px; border: 2px solid var(--ink); border-radius: 8px; background: var(--ground); color: inherit; font: inherit; font-size: 17px; resize: vertical; }
+  #toast { position: fixed; z-index: 5; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: min(440px, calc(100vw - 32px)); padding: 13px 18px 11px; border-radius: 8px; background: var(--strong); color: var(--on-strong); font-weight: 600; }
+  #toast:empty { display: none; }
 </style>
 </head>
 <body>
-
-<header>
-  <div class="header-top">
-    <p class="eyebrow">Ireland &middot; Live &middot; GTFS-Realtime</p>
-    <button id="themeToggle" title="Switch theme"></button>
-  </div>
-  <h1>ÉireRoute</h1>
-  <div class="search-wrap">
-    <input id="stopSearch" type="text" placeholder="Search by stop name or number, e.g. Letterbreen or 234561" autocomplete="off" />
-    <div id="searchResults" class="hidden"></div>
-  </div>
-  <button id="nearbyStopsBtn"></button>
-</header>
-
-<main>
-  <div id="favouritesRow"></div>
-  <div id="activeAlertsPanel" class="hidden">
-    <div class="active-alerts-header">Active alerts</div>
-    <div id="activeAlertsList"></div>
-  </div>
-  <button id="enableAlertsBtn" class="hidden"></button>
-  <div id="leaveNowBanner" class="hidden"></div>
-
-  <div id="boardHeader" class="hidden">
-    <div class="title-row">
-      <button id="favouriteToggle" title="Save this stop"></button>
-      <h2 id="stopNameLabel"></h2>
-      <button id="liveInfoToggle" title="What do Live and Scheduled mean?"></button>
-    </div>
-    <span id="lastUpdated"></span>
-  </div>
-
-  <div id="liveInfoPanel" class="hidden">
-    <strong style="color: var(--green);"><span class="live-dot"></span>Dot</strong> - this bus is currently being tracked, time includes real delay data.<br />
-    <strong style="color: var(--text);">No dot</strong> - no live signal yet for this trip, usually because it's further away or hasn't started. Time shown is from the timetable only.<br />
-    <strong style="color: var(--red);">Cancelled</strong> - this service has been cancelled or is skipping this stop.
-  </div>
-
-  <div id="alertSetBanner" class="hidden">
-    <span id="alertSetBannerText"></span>
-    <a id="alertSetDirectionsBtn" href="#" target="_blank" rel="noopener"></a>
-  </div>
-
-  <div id="loadingState" class="hidden board-skeleton">
-    <div class="sk-row"><div class="sk sk-route"></div><div class="sk-mid"><div class="sk sk-head"></div><div class="sk sk-sched"></div></div><div class="sk sk-due"></div><div class="sk sk-bell"></div></div>
-    <div class="sk-row"><div class="sk sk-route"></div><div class="sk-mid"><div class="sk sk-head" style="width:55%;"></div><div class="sk sk-sched" style="width:35%;"></div></div><div class="sk sk-due"></div><div class="sk sk-bell"></div></div>
-    <div class="sk-row" style="border-bottom:none;"><div class="sk sk-route"></div><div class="sk-mid"><div class="sk sk-head" style="width:65%;"></div><div class="sk sk-sched" style="width:30%;"></div></div><div class="sk sk-due"></div><div class="sk sk-bell"></div></div>
-  </div>
-  <div id="emptyState" class="hidden">Search for a stop above to see live departures.</div>
-
-  <div id="sharedTripBanner" class="hidden">
-    <span id="sharedTripBannerText"></span>
-    <button id="sharedTripBannerDismiss" title="Dismiss">&times;</button>
-  </div>
-
-  <div id="bellHint" class="bell-hint hidden">
-    <span>Tap the bell to get notified exactly when it's time to leave</span>
-    <button id="bellHintDismiss">Got it</button>
-  </div>
-  <div id="board" class="board hidden"></div>
-  <button id="showMoreBtn" class="hidden"></button>
-  <p id="boardLegend" class="board-legend hidden">
-    <span class="live-dot"></span>live tracking &middot; no dot = timetable only &middot; ' = minutes &middot; <span class="cancelled-label" style="font-size:0.6rem;">cancelled</span> = no service
-  </p>
-
-  <button id="installBtn">Install app on this device</button>
-  <button id="shareBtn"></button>
-
-  <footer id="attribution">
-    Contains Irish public transport data made available by the
-    <a href="https://www.nationaltransport.ie" target="_blank" rel="noopener">National Transport Authority</a>
-    under the <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution 4.0</a> licence.
-    Data provided as-is, without warranty, and may not always be accurate or complete.
-  </footer>
-</main>
-
-<div id="sharePanel" class="hidden">
-  <div class="feedback-panel-inner">
-    <h3>Share this app</h3>
-    <p class="feedback-hint">Send it to someone who could use live bus times.</p>
-    <div class="share-options">
-      <a id="shareWhatsApp" class="share-option" href="#" target="_blank" rel="noopener"></a>
-      <button id="shareCopyLink" class="share-option"></button>
-    </div>
-    <div class="feedback-actions">
-      <button id="shareCancel">Close</button>
-    </div>
-    <p id="shareStatus" class="hidden"></p>
-  </div>
-</div>
-
-<button id="feedbackFab" title="Send feedback"></button>
-
-<div id="feedbackPanel" class="hidden">
-  <div class="feedback-panel-inner">
-    <h3>Send feedback</h3>
-    <p class="feedback-hint">Spotted a bug, or something confusing? Let me know.</p>
-    <textarea id="feedbackText" rows="4" placeholder="What happened?"></textarea>
-    <div class="feedback-actions">
-      <button id="feedbackCancel">Cancel</button>
-      <button id="feedbackSubmit">Send</button>
-    </div>
-    <p id="feedbackStatus" class="hidden"></p>
-  </div>
-</div>
-
+<div id="app"></div>
+<dialog id="feedback" aria-labelledby="feedbackTitle">
+  <form>
+    <h2 id="feedbackTitle">Send feedback</h2>
+    <p class="sub">Spotted a bug, or something confusing?</p>
+    <textarea rows="4" maxlength="2000" required aria-labelledby="feedbackTitle" placeholder="What happened?"></textarea>
+    <p class="late" role="alert"></p>
+    <button class="btn">Send feedback</button>
+    <button class="btn ghost" type="button" data-close>Cancel</button>
+  </form>
+</dialog>
+<dialog id="shareBox" aria-labelledby="shareTitle">
+  <h2 id="shareTitle"></h2>
+  <p class="sub"></p>
+  <a class="btn" target="_blank" rel="noopener">Share on WhatsApp</a>
+  <button class="btn" data-copy>Copy link</button>
+  <button class="btn ghost" data-close>Close</button>
+</dialog>
+<div id="toast" role="status"></div>
 <script>
-  // --- Consistent SVG icon set --------------------------------------------
-  // Replaces platform emoji, which render inconsistently across phones/OS
-  // versions (the exact reason we moved the row share icon to SVG earlier).
-  // All icons inherit color via currentColor and use a shared 24x24 grid.
-  const ICONS = {
-    starFilled: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="none"><path d="M12 2.5l2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.8 7.1-.7z"/></svg>',
-    starOutline: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.5l2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.8 7.1-.7z"/></svg>',
-    bell: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
-    mapPin: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>',
-    walk: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M9 20l2-6-3-2 1-5 5 1 2 4h3"/><path d="M9 12l-3 2 1 6"/></svg>',
-    infoCircle: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>',
-    compass: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5l-2 5-5 2 2-5z"/></svg>',
-    share: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>',
-    messageCircle: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 8.5 8.5 0 0 1-4-1L3 20l1.1-5.1a8.4 8.4 0 0 1-1.1-4A8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg>',
-    link: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1-1"/></svg>',
-    sun: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-    moon: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>',
+// ---------------------------------------------------------------- helpers
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; } };
+const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+const svg = (d, size = 22) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">${d}</svg>`;
+const STAR = 'd="M12 2.500l2.900 6.600 7.100.700-5.400 4.800 1.600 7-6.200-3.700-6.200 3.700 1.600-7L2 9.800l7.100-.700z"';
+const ICON = {
+  back: svg('<path d="M15 4l-8 8 8 8"/>', 24),
+  forward: svg('<path d="M9 4l8 8-8 8"/>', 24),
+  search: svg('<circle cx="10" cy="10" r="7"/><path d="M15.500 15.500L21 21"/>'),
+  locate: svg('<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>', 24),
+  star: svg(`<path ${STAR}/>`, 24),
+  starOn: svg(`<path fill="currentColor" ${STAR}/>`, 24),
+  bell: svg('<path d="M18 9a6 6 0 0 0-12 0c0 6-2.500 8-2.500 8h17S18 15 18 9M10 21h4"/>'),
+  close: svg('<path d="M5 5l14 14M19 5L5 19"/>'),
+  down: svg('<path d="M5 9l7 7 7-7"/>', 14),
+  share: svg('<path d="M12 15V3M7 8l5-5 5 5M4 13v8h16v-8"/>'),
+  bus: '<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" style="flex:none"><rect x="2" y="3" width="32" height="27" rx="5" fill="#10233A"/><rect x="7" y="8" width="22" height="11" rx="1" fill="#FFC91F"/><circle cx="10" cy="25" r="2" fill="#FFC91F"/><circle cx="26" cy="25" r="2" fill="#FFC91F"/><path d="M7 30v3M29 30v3" stroke="#10233A" stroke-width="4"/></svg>'
+};
+// Shows the current colours; the stylesheet picks which of the two icons
+const themeButton = `<button class="icon" data-act="theme" aria-label="Switch between light and dark colours">
+  <span class="sun">${svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', 24)}</span>
+  <span class="moon">${svg('<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>', 24)}</span></button>`;
+let toastTimer;
+function toast(text, ms = 4000) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.textContent = ''; }, ms);
+}
+
+// ------------------------------------------------------------------- time
+// Everything counts from Irish time on the server's clock, so a phone with
+// the wrong time or timezone still gets the right countdown.
+let clockOffset = 0;
+const irishClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Dublin', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+function nowMin() {
+  const [h, m, s] = irishClock.format(Date.now() + clockOffset).split(':').map(Number);
+  return h * 60 + m + s / 60;
+}
+function clock(min) {
+  const m = ((Math.round(min) % 1440) + 1440) % 1440;
+  return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+}
+const schedMin = dep => { const [h, m] = dep.scheduled_time.split(':').map(Number); return h * 60 + m; };
+const busMin = dep => schedMin(dep) + (dep.delay_minutes || 0);
+function minsUntil(min) { // handles departures either side of midnight
+  let d = min - nowMin();
+  while (d < -720) d += 1440;
+  while (d > 720) d -= 1440;
+  return d;
+}
+// Times come without seconds, so a 17:43 bus can still be coming until 17:44
+const stillDue = min => minsUntil(min) > -1;
+const dueIn = dep => Math.max(0, Math.floor(minsUntil(busMin(dep))));
+
+// ------------------------------------------------------------ saved stops
+// Same storage and shape as classic.html, so saved stops carry over.
+const favourites = () => read('favouriteStops', []);
+const saveFavourites = list => write('favouriteStops', list);
+const savedStops = () => favourites().filter(f => f.isFavourite);
+const isSaved = id => savedStops().some(f => f.stop_id === id);
+const sameTrip = (f, d) => f.route === d.route && (f.headsign || '') === (d.headsign || '') && f.scheduled_time === d.scheduled_time;
+const sameRoute = (a, b) => a.route === b.route && (a.headsign || '') === (b.headsign || '');
+const reminderAt = stopId => favourites().find(f => f.stop_id === stopId && f.route);
+const homeRoute = stopId => read('homeRoutes', {})[stopId]; // {route, headsign}: the one Home counts down to
+function homeId() {
+  const saved = savedStops(), id = read('homeStop', null);
+  return (saved.find(f => f.stop_id === id) || saved[0])?.stop_id;
+}
+
+function toggleSaved(id) {
+  let list = favourites();
+  const entry = list.find(f => f.stop_id === id), b = boards[id]?.data;
+  if (entry?.isFavourite) {
+    if (entry.route) entry.isFavourite = false; // keep its reminder running
+    else list = list.filter(f => f !== entry);
+    toast('Stop removed');
+  } else {
+    if (entry) entry.isFavourite = true;
+    else list.push({ stop_id: id, stop_name: b?.stop_name || id, direction: b?.stop_direction || null, route: null, headsign: null, isFavourite: true });
+    toast('Stop saved');
+  }
+  saveFavourites(list);
+}
+
+function clearReminder(id) {
+  const list = favourites(), f = list.find(x => x.stop_id === id);
+  if (!f) return;
+  f.route = f.headsign = f.scheduled_time = null;
+  saveFavourites(list.filter(x => x !== f || f.isFavourite));
+}
+
+function toggleReminder(id, dep) {
+  const list = favourites();
+  let f = list.find(x => x.stop_id === id);
+  if (f?.route && sameTrip(f, dep)) { clearReminder(id); return toast('Reminder off'); }
+  if (!f) list.push(f = { stop_id: id, stop_name: boards[id].data.stop_name, direction: boards[id].data.stop_direction, isFavourite: false });
+  Object.assign(f, { route: dep.route, headsign: dep.headsign || null, scheduled_time: dep.scheduled_time });
+  saveFavourites(list);
+  write('remindedTrips', read('remindedTrips', []).filter(k => k !== tripKey(id, dep)));
+  toast(`Reminder set for ${clock(busMin(dep) - (walkMinutes(id) ?? 0))}. Keep ÉireRoute open to get it.`, 6000);
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+  checkReminders();
+}
+
+const tripKey = (id, d) => [new Date().toDateString(), id, d.route, d.headsign || '', d.scheduled_time].join('|');
+function checkReminders() {
+  for (const f of favourites().filter(x => x.route)) {
+    const b = boards[f.stop_id];
+    if (!b?.data || b.error) continue;
+    const dep = b.data.upcoming.find(d => sameTrip(f, d));
+    if (!dep) { clearReminder(f.stop_id); continue; } // it has left
+    const key = tripKey(f.stop_id, dep), done = read('remindedTrips', []);
+    const leave = dueIn(dep) - (walkMinutes(f.stop_id) ?? 0);
+    if (done.includes(key) || (!dep.cancelled && leave > 0)) continue;
+    write('remindedTrips', [...done, key].slice(-30));
+    const title = dep.cancelled ? `The ${clock(schedMin(dep))} ${dep.route} is cancelled` : `Leave now for the ${dep.route}`;
+    const body = dep.cancelled ? `Open ÉireRoute for the next one from ${f.stop_name}.` : `Due at ${f.stop_name} at ${clock(busMin(dep))}.`;
+    toast(`${title}. ${body}`, 12000);
+    if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
+      navigator.serviceWorker.getRegistration().then(r => r?.showNotification(title, { body, icon: '/icons/icon-192.png' })).catch(() => {});
+    }
+  }
+}
+
+// --------------------------------------------------------------- walk time
+// Order: what the person set, then the walking route, then an estimate.
+let here = null;
+const walks = {}; // stop_id -> {min, exact, lat, lon}
+const ownWalk = id => read('walkMinutes', {})[id];
+const walkMinutes = id => ownWalk(id) ?? walks[id]?.min;
+const walkIsGuess = id => ownWalk(id) == null && !!walks[id] && !walks[id].exact;
+function setOwnWalk(id, min) {
+  const all = read('walkMinutes', {});
+  if (min == null) delete all[id]; else all[id] = Math.max(0, Math.min(60, min));
+  write('walkMinutes', all);
+}
+function distanceM(a, b) {
+  const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r;
+  return Math.hypot(x, y) * 6371000;
+}
+async function updateWalk(id) {
+  const b = boards[id]?.data;
+  if (!here || !b?.stop_lat || ownWalk(id) != null) return;
+  if (walks[id] && distanceM(walks[id], here) < 60) return;
+  const from = { ...here };
+  const direct = distanceM(from, { lat: +b.stop_lat, lon: +b.stop_lon });
+  walks[id] = { ...from, min: Math.ceil(direct * 1.3 / 80), exact: false }; // streets run ~30% longer; 80 m a minute
+  render();
+  try {
+    const res = await fetch(`/api/walk-time/${encodeURIComponent(id)}?lat=${from.lat}&lon=${from.lon}`);
+    const data = await res.json();
+    if (res.ok && data.walk_minutes != null) walks[id] = { ...from, min: Math.ceil(data.walk_minutes), exact: true };
+  } catch (e) { /* keep the estimate */ }
+  render();
+}
+function locate() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('This browser has no location access.'));
+    navigator.geolocation.getCurrentPosition(p => {
+      here = { lat: p.coords.latitude, lon: p.coords.longitude };
+      resolve(here);
+    }, err => reject(new Error(err.code === 1
+      ? 'Location is blocked. Allow it in your browser settings, or search by name instead.'
+      : 'Could not find your location. Try again, or search by name instead.')),
+    { maximumAge: 60000, timeout: 12000 });
+  });
+}
+
+// -------------------------------------------------------------- departures
+const boards = {}; // stop_id -> {data, error, at}
+async function loadBoard(id) {
+  try {
+    const res = await fetch('/api/departures/' + encodeURIComponent(id));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    const served = Date.parse(res.headers.get('Date'));
+    clockOffset = served && Math.abs(served - Date.now()) > 5000 ? served - Date.now() : 0;
+    boards[id] = { data, at: nowMin() };
+    const trip = shared && !shared.opened && data.upcoming.find(d => isShared(id, d));
+    if (trip) {
+      shared.opened = true;
+      openRoute = read('stopOrder', 'route') === 'time' ? JSON.stringify([trip.route, trip.headsign, trip.scheduled_time]) : trip.route + '|' + trip.headsign;
+    }
+  } catch (e) {
+    boards[id] = { ...boards[id], error: true };
+  }
+  updateWalk(id);
+}
+function watchedStops() {
+  return [...new Set([
+    route.view === 'stop' && route.id,
+    homeId(),
+    ...favourites().filter(f => f.route).map(f => f.stop_id),
+    ...savedStops().slice(0, 6).map(f => f.stop_id)
+  ].filter(Boolean))];
+}
+async function refresh() {
+  if (document.hidden && !favourites().some(f => f.route)) return;
+  await Promise.all(watchedStops().map(id => loadBoard(id).then(render)));
+  checkReminders();
+  render();
+}
+
+const running = id => (boards[id]?.data?.upcoming || []).filter(d => !d.cancelled && stillDue(busMin(d)));
+const reachable = (id, d) => dueIn(d) >= (walkMinutes(id) ?? 0);
+const isAfter = (a, b) => minsUntil(busMin(a)) > minsUntil(busMin(b));
+
+// What Home should count down to
+function pickTrip(id) {
+  const pref = homeRoute(id), rem = reminderAt(id), trips = running(id);
+  const reminded = rem && trips.find(d => sameTrip(rem, d));
+  const trip = reminded || trips.find(d => (!pref || sameRoute(pref, d)) && reachable(id, d));
+  const cancelled = trip && boards[id].data.upcoming.find(d => d.cancelled && sameRoute(d, trip) && stillDue(schedMin(d)) && !isAfter(d, trip));
+  const next = trip && trips.find(d => sameRoute(d, trip) && isAfter(d, trip));
+  return { trip, next, cancelled, reminded: !!reminded, pref };
+}
+
+// ------------------------------------------------------------------- views
+const route = { view: 'home', id: null };
+let installPrompt = null; // set when the browser offers to install the app
+let shared = null; // {stop, route, headsign, scheduled_time} from a shared link
+let editWalk = false, filter = 'All', openRoute = null;
+const find = { q: '', results: null, note: '' };
+
+const tripArgs = (id, d) => `data-id="${esc(id)}" data-trip="${esc(JSON.stringify([d.route, d.headsign, d.scheduled_time]))}"`;
+const tripName = d => esc(routeName(d.route)) + (d.headsign ? ' to ' + esc(d.headsign) : '');
+const stale = b => b?.error && b.data ? `<p class="pad strip late">No connection. Showing times from ${clock(b.at)}.</p>` : '';
+// NTA stop IDs say what stops there: IR is Irish Rail, GA is Luas
+const stopKind = id => ({ IR: 'Train station', GA: 'Luas stop' })[String(id || '').slice(4, 6)];
+const routeName = r => r === 'rail' ? 'Train' : r; // the timetable calls most trains just "rail"
+const stopLine = b => stopKind(b.stop_id) === 'Train station' ? 'Train station' : [stopKind(b.stop_id), b.stop_code && (stopKind(b.stop_id) ? esc(b.stop_code) : 'Stop ' + esc(b.stop_code)), (b.stop_direction || b.direction) && 'towards ' + esc(b.stop_direction || b.direction)].filter(Boolean).join(' ');
+const failed = id => `<section class="pad empty"><h2>Departures didn't load</h2><p>Check your connection, then try again.</p><button class="btn signal" data-act="retry" data-id="${esc(id)}">Try again</button></section>`;
+const directions = id => {
+  const b = boards[id]?.data;
+  return b?.stop_lat ? `<a class="text-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${esc(b.stop_lat)},${esc(b.stop_lon)}&travelmode=walking">Directions</a>` : '';
+};
+const stepper = id => `
+  <div class="stepper">
+    <button class="step" data-act="walk" data-id="${esc(id)}" data-by="-1" aria-label="One minute less">&minus;</button>
+    <output>${walkMinutes(id) ?? 5} min</output>
+    <button class="step" data-act="walk" data-id="${esc(id)}" data-by="1" aria-label="One minute more">+</button>
+    <span class="grow"></span>
+    <button class="text-btn" data-act="walk-done">Done</button>
+  </div>
+  <button class="text-btn" data-act="walk-here" data-id="${esc(id)}">Work it out from my location</button>`;
+
+function heroView(id) {
+  const b = boards[id];
+  if (!b) return '<section class="hero pad loading" aria-busy="true"><div class="lead">Getting live times</div></section>';
+  if (!b.data) return failed(id);
+  const { trip, next, cancelled, reminded, pref } = pickTrip(id);
+  const walk = walkMinutes(id);
+  if (!trip) {
+    return `${stale(b)}<section class="hero pad empty">
+      <h2>${pref ? `No ${esc(routeName(pref.route))} you can reach` : 'Nothing you can reach'} in the next 90 minutes</h2>
+      ${pref ? `<button class="btn" data-act="any" data-id="${esc(id)}">Show any service from here</button>` : ''}
+      <button class="btn ${pref ? 'ghost' : ''}" data-act="stop" data-id="${esc(id)}">See all departures</button>
+    </section>`;
+  }
+
+  const due = dueIn(trip), leave = due - (walk ?? 0), leaveAt = busMin(trip) - (walk ?? 0);
+  const big = n => `<div class="big"><b>${n}</b>min</div>`;
+  let head;
+  if (walk == null) head = due < 1 ? '<div class="lead">At the stop</div><div class="big word">Due now</div>' : `<div class="lead">Due in</div>${big(due)}`;
+  else if (leave > 0) head = `<div class="lead">Leave in</div>${big(leave)}`;
+  else if (leave > -2) head = '<div class="lead">Time to go</div><div class="big word">Leave now</div>';
+  else head = `<div class="lead">You may miss this one. Due in</div>${big(Math.max(0, due))}`;
+
+  const status = trip.delay_minutes >= 2 ? `, running ${trip.delay_minutes} min late` : trip.has_live_data ? ', tracked live' : ', from the timetable';
+  const walkFlex = Math.max(walk || 0, 1);
+  const line = !walk || leave < 0 ? '' : `
+    <div class="walkline" aria-hidden="true">
+      <div class="bar">${leave > 0 ? `<div class="wait" style="flex:${leave}"></div>` : ''}<div class="walk" style="flex:${walkFlex}">Walk ${walk} min</div>${ICON.bus}</div>
+      <div class="times">${leave > 0 ? `<span style="flex:${leave}">Now</span>` : ''}<span class="w" style="flex:${walkFlex}">${leave > 0 ? clock(leaveAt) : 'Now'}</span><span>${clock(busMin(trip))}</span></div>
+    </div>`;
+
+  let actions;
+  if (editWalk) actions = stepper(id);
+  else if (walk == null) actions = `<button class="btn" data-act="walk-edit" data-id="${esc(id)}">Add my walk time</button>`;
+  else actions = `${leave > 0 || reminded ? `<button class="btn" data-act="remind" ${tripArgs(id, trip)} aria-pressed="${reminded}">${reminded ? `Reminder set for ${clock(leaveAt)}` : 'Remind me to leave'}</button>` : ''}
+    <div class="walk-links"><button class="text-btn" data-act="walk-edit" data-id="${esc(id)}">${walkIsGuess(id) ? 'Walk time is an estimate. Change it' : 'Change walk time'}</button>${directions(id)}</div>`;
+
+  return `${stale(b)}
+    ${cancelled ? `<p class="pad warn">The ${clock(schedMin(cancelled))} ${esc(routeName(cancelled.route))} is cancelled. This is the next one.</p>` : ''}
+    <section class="hero pad">${head}<p class="what">for the <strong>${tripName(trip)}</strong> at ${clock(busMin(trip))}${status}</p>${line}${actions}</section>
+    <p class="pad strip">${next ? `If you miss it, the next ${esc(routeName(next.route))} is at <strong>${clock(busMin(next))}</strong>` : `No more ${esc(routeName(trip.route))} departures in the next 90 minutes`}</p>`;
+}
+
+function otherStopRow(f) {
+  const b = boards[f.stop_id], t = b?.data && pickTrip(f.stop_id).trip;
+  const text = t ? tripName(t) : !b ? 'Loading' : b.data ? 'Nothing in the next 90 minutes' : "Didn't load";
+  const num = !t ? '' : dueIn(t) < 1 ? 'Due' : dueIn(t) + ' min';
+  return `<li><button data-act="stop" data-id="${esc(f.stop_id)}"><span><strong>${esc(f.stop_name)}</strong><br><span class="sub">${text}</span></span><span class="num">${num}</span></button></li>`;
+}
+
+const footer = () => `
+  <footer class="pad foot">
+    <div class="links">
+      <button class="text-btn" data-act="feedback">Send feedback</button>
+      <button class="text-btn" data-act="share-app">Share this app</button>
+      ${installPrompt ? '<button class="text-btn" data-act="install">Install app</button>' : ''}
+    </div>
+    <p>Contains data from the <a href="https://www.nationaltransport.ie" target="_blank" rel="noopener">National Transport Authority</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Provided as is, without warranty, and may not always be accurate or complete.</p>
+  </footer>`;
+
+function homeView() {
+  const id = homeId(), others = savedStops().filter(f => f.stop_id !== id);
+  let head;
+  if (id) {
+    const b = boards[id]?.data, name = b?.stop_name || savedStops().find(x => x.stop_id === id).stop_name;
+    head = `<header class="pad top">
+        <div><h1>${esc(name)}</h1><span class="sub">${b ? stopLine(b) : ''}</span></div>
+        ${themeButton}
+        <button class="icon" data-act="stop" data-id="${esc(id)}" aria-label="All departures from ${esc(name)}">${ICON.forward}</button>
+      </header>${heroView(id)}`;
+  } else {
+    head = `<header class="pad top"><div><h1>ÉireRoute</h1></div>${themeButton}</header>
+      <section class="hero pad empty">
+        <h2>Know exactly when to leave for your bus</h2>
+        <p>Save the stop you use most. It opens here every time, with your walk counted in.</p>
+        <button class="btn" data-act="near">Find stops near me</button>
+        <button class="btn ghost" data-act="find">Search by name or number</button>
+      </section>`;
+  }
+  return `${head}
+    ${others.length ? `<section class="pad stops"><h2>Your other stops</h2><ul>${others.map(otherStopRow).join('')}</ul></section>` : ''}
+    <div class="grow"></div>
+    ${footer()}
+    ${id ? `<div class="pad dock"><button class="find" data-act="find">${ICON.search}Find a stop</button><button class="square" data-act="near" aria-label="Stops near me">${ICON.locate}</button></div>` : ''}`;
+}
+
+// White or navy text, whichever reads better on the operator's colour
+function tileStyle(hex) {
+  const c = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#10233A';
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const whiteContrast = 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+  return `background:${c};color:${whiteContrast >= 4.5 ? '#FFFFFF' : '#10233A'}`;
+}
+const statusOf = d => d.delay_minutes >= 2 ? `<span class="late">${d.delay_minutes} min late</span>` : d.has_live_data ? '<span class="live">Live</span>' : '<span class="sub">Timetable</span>';
+
+function groupRoutes(id) {
+  const groups = new Map();
+  for (const d of boards[id].data.upcoming) {
+    if (!stillDue(d.cancelled ? schedMin(d) : busMin(d))) continue;
+    const key = d.route + '|' + d.headsign;
+    if (!groups.has(key)) groups.set(key, { key, route: d.route, headsign: d.headsign, trips: [] });
+    groups.get(key).trips.push(d);
+  }
+  const order = g => g.next ? minsUntil(busMin(g.next)) : 999;
+  for (const g of groups.values()) {
+    g.trips.sort((a, b) => minsUntil(busMin(a)) - minsUntil(busMin(b)));
+    g.next = g.trips.find(d => !d.cancelled && reachable(id, d));
+  }
+  return [...groups.values()].sort((a, b) => order(a) - order(b));
+}
+
+// Someone opened a link to one departure: say which, and what it is doing now
+const isShared = (id, d) => shared?.stop === id && sameTrip(shared, d);
+function sharedView(id) {
+  if (shared?.stop !== id) return '';
+  const d = boards[id].data.upcoming.find(x => isShared(id, x) && stillDue(x.cancelled ? schedMin(x) : busMin(x)));
+  const now = !d ? 'has left, or is more than 90 minutes away' : d.cancelled ? 'is cancelled' : dueIn(d) < 1 ? 'is due now' : `is due in ${dueIn(d)} min`;
+  return `<div class="pad shared"><p>Shared with you: the ${esc(shared.scheduled_time)} <strong>${tripName(shared)}</strong> ${now}.</p><button class="icon" data-act="shared-close" aria-label="Dismiss">${ICON.close}</button></div>`;
+}
+
+function tripRow(id, d) {
+  const mark = isShared(id, d) ? ' class="is-shared"' : '';
+  if (d.cancelled) return `<li${mark}><span class="t"><s class="sub">${clock(schedMin(d))}</s> <span class="late">Cancelled</span></span></li>`;
+  const rem = reminderAt(id), on = !!rem && sameTrip(rem, d), can = reachable(id, d), t = clock(busMin(d));
+  return `<li${mark}>
+    <span class="t"><strong>${t}</strong> ${can ? statusOf(d) : '<span class="sub">Too soon to walk to</span>'}</span>
+    ${can || on ? `<button class="icon" data-act="remind" ${tripArgs(id, d)} aria-pressed="${on}" aria-label="Remind me to leave for the ${t}">${ICON.bell}</button>` : ''}
+    <button class="icon" data-act="share" ${tripArgs(id, d)} aria-label="Share the ${t}">${ICON.share}</button>
+  </li>`;
+}
+
+function routeRow(id, g) {
+  const open = openRoute === g.key, n = g.next, gone = g.trips.find(d => d.cancelled);
+  const later = n ? g.trips.filter(d => !d.cancelled && isAfter(d, n)).slice(0, 2).map(d => clock(busMin(d))) : [];
+  const sub = gone ? `<span class="late">${clock(schedMin(gone))} cancelled</span>`
+    : `<span class="sub">${later.length ? 'then ' + later.join(' and ') : n ? 'last in 90 minutes' : 'too soon to walk to'}</span>`;
+  const right = n ? `${dueIn(n) < 1 ? '<b>Due</b>' : `<b>${dueIn(n)}</b> min`}<br>${statusOf(n)}`
+    : g.trips.every(d => d.cancelled) ? '<span class="late">Cancelled</span>' : `<span class="sub">${clock(busMin(g.trips.find(d => !d.cancelled)))}</span>`;
+  const pref = homeRoute(id), onHome = id === homeId() && !!pref && sameRoute(pref, g);
+  return `<li>
+    <button class="route" data-act="expand" data-key="${esc(g.key)}" aria-expanded="${open}">
+      <span class="tile${g.route.length > 5 ? ' long' : ''}" style="${tileStyle(g.trips[0].operator_color)}">${esc(routeName(g.route))}</span>
+      <span><span class="to">${esc(g.headsign || g.route)}</span><br>${sub}<br><span class="all">${open ? 'Hide times' : g.trips.length > 1 ? `See all ${g.trips.length} times` : 'See details'}${ICON.down}</span></span>
+      <span class="right">${right}</span>
+    </button>
+    ${open ? `<div class="detail"><ul>${g.trips.map(d => tripRow(id, d)).join('')}</ul>
+      <button class="btn ghost" data-act="pin" data-id="${esc(id)}" data-route="${esc(g.route)}" data-headsign="${esc(g.headsign)}" ${onHome ? 'disabled' : ''}>${onHome ? 'This is on your home screen' : `Show the ${esc(routeName(g.route))} on my home screen`}</button></div>` : ''}
+  </li>`;
+}
+
+// "By time": every departure in order, like a station board
+function timeRow(id, d) {
+  const tile = `<span class="tile${d.route.length > 5 ? ' long' : ''}" style="${tileStyle(d.operator_color)}">${esc(routeName(d.route))}</span>`;
+  const to = `<span class="to">${esc(d.headsign || d.route)}</span><br>`;
+  const mark = isShared(id, d) ? ' class="is-shared"' : '';
+  if (d.cancelled) return `<li${mark}><div class="route">${tile}<span>${to}<s class="sub">${clock(schedMin(d))}</s></span><span class="right late">Cancelled</span></div></li>`;
+  const key = JSON.stringify([d.route, d.headsign, d.scheduled_time]), open = openRoute === key, can = reachable(id, d);
+  const rem = reminderAt(id), on = !!rem && sameTrip(rem, d), due = dueIn(d);
+  return `<li${mark}>
+    <button class="route" data-act="expand" data-key="${esc(key)}" aria-expanded="${open}">${tile}
+      <span>${to}<span class="sub">${clock(busMin(d))}${can ? '' : ', too soon to walk to'}${on ? ', reminder set' : ''}</span></span>
+      <span class="right small">${due < 1 ? '<b>Due</b>' : `<b>${due}</b> min`}<br>${statusOf(d)}</span>
+    </button>
+    ${open ? `<div class="detail pair">
+      ${can || on ? `<button class="btn" data-act="remind" ${tripArgs(id, d)} aria-pressed="${on}">${on ? 'Turn reminder off' : 'Remind me'}</button>` : ''}
+      <button class="btn ghost" data-act="share" ${tripArgs(id, d)}>Share</button></div>` : ''}
+  </li>`;
+}
+
+function stopView(id) {
+  const b = boards[id], d = b?.data, saved = isSaved(id), walk = walkMinutes(id);
+  const name = d?.stop_name || favourites().find(f => f.stop_id === id)?.stop_name || 'Stop';
+  const top = `<div class="pad top">
+      <button class="icon back" data-act="back" aria-label="Back">${ICON.back}</button>
+      <div><h1>${esc(name)}</h1><span class="sub">${d ? stopLine(d) : ''}</span></div>
+      ${d ? `<button class="icon" data-act="save" data-id="${esc(id)}" aria-pressed="${saved}" aria-label="Save this stop">${saved ? ICON.starOn : ICON.star}</button>` : ''}
+    </div>`;
+  if (!b) return `<header>${top}</header><p class="pad loading" aria-busy="true">Getting live times</p>`;
+  if (!d) return `<header>${top}</header>${failed(id)}`;
+
+  const groups = groupRoutes(id), names = [...new Set(groups.map(g => g.route))];
+  if (filter !== 'All' && !names.includes(filter)) filter = 'All';
+  const chips = names.length > 2 ? `<div class="pad chips" role="group" aria-label="Filter by route">${['All', ...names].map(n => `<button data-act="filter" data-name="${esc(n)}" aria-pressed="${n === filter}">${esc(routeName(n))}</button>`).join('')}</div>` : '';
+  const byTime = read('stopOrder', 'route') === 'time';
+  const order = groups.length ? `<div class="pad switch" role="group" aria-label="Order departures">${[['route', 'By route'], ['time', 'By time']].map(([by, label]) => `<button data-act="order" data-by="${by}" aria-pressed="${byTime === (by === 'time')}">${label}</button>`).join('')}</div>` : '';
+  const shown = groups.filter(g => filter === 'All' || g.route === filter);
+  const when = d => minsUntil(d.cancelled ? schedMin(d) : busMin(d));
+  const rows = byTime
+    ? shown.flatMap(g => g.trips).sort((a, b) => when(a) - when(b)).map(d => timeRow(id, d))
+    : shown.map(g => routeRow(id, g));
+  const hint = byTime ? 'Tap a departure to set a reminder or share it.'
+    : `${walk ? `The big number is the next one you can reach with a ${walk} min walk. ` : ''}Tap a route for all its times.`;
+  const walkBit = `<div class="pad walkbit">${editWalk ? `<div class="editing">${stepper(id)}</div>` : `<div class="walk-links"><button class="text-btn" data-act="walk-edit" data-id="${esc(id)}">${walk == null ? 'Add my walk time' : `${walkIsGuess(id) ? 'About ' : ''}${walk} min walk. Change it`}</button>${directions(id)}</div>${themeButton}`}</div>`;
+  const body = groups.length
+    ? `<ul>${rows.join('')}</ul><p class="sub hint">${hint}</p>`
+    : '<div class="empty"><h2>No departures in the next 90 minutes</h2><p>Try a stop nearby, or check back later.</p></div>';
+  return `<header>${top}${walkBit}${order}${chips}</header>${sharedView(id)}${stale(b)}
+    ${d.live_data_available === false ? '<p class="pad strip">Live tracking is down. These are timetable times.</p>' : ''}
+    <main class="pad routes">${body}</main>
+    ${footer()}`;
+}
+
+const distance = km => km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
+function resultsView() {
+  const r = find.results;
+  return `${find.note ? `<p class="findnote">${esc(find.note)}</p>` : ''}
+    ${r?.length ? `<ul>${r.map(s => `<li><button data-act="stop" data-id="${esc(s.stop_id)}"><span><strong>${esc(s.stop_name)}</strong><br><span class="sub">${stopLine(s)}</span></span>${s.distance_km != null ? `<span class="num small">${distance(s.distance_km)}</span>` : ''}</button></li>`).join('')}</ul>` : ''}
+    ${!r ? '<button class="btn ghost" data-act="near">Find stops near me</button>' : ''}`;
+}
+const findView = () => `
+  <div class="pad searchbox">
+    <button class="icon back" data-act="back" aria-label="Back">${ICON.back}</button>
+    <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Stop name or number" aria-label="Stop name or number" />
+    ${themeButton}
+  </div>
+  <div id="results" class="pad stops" style="padding-top:0" aria-live="polite">${resultsView()}</div>
+  <div class="grow"></div>
+  <div id="foot">${footer()}</div>`;
+
+let lastHtml = '';
+function render() {
+  if (route.view === 'find') { // leave the text box alone while someone types
+    const q = document.getElementById('q');
+    if (q) {
+      document.getElementById('results').innerHTML = resultsView();
+      if (!document.getElementById('foot').contains(document.activeElement)) document.getElementById('foot').innerHTML = footer();
+    }
+    else { $app.innerHTML = findView(); document.getElementById('q').value = find.q; }
+    lastHtml = '';
+    return;
+  }
+  const html = route.view === 'stop' ? stopView(route.id) : homeView();
+  if (html === lastHtml) return;
+  // Keep keyboard focus and the route filter's scroll across a refresh
+  const a = document.activeElement, mark = a?.dataset?.act && JSON.stringify(a.dataset), scroll = $app.querySelector('.chips')?.scrollLeft;
+  $app.innerHTML = lastHtml = html;
+  if (scroll) { const c = $app.querySelector('.chips'); if (c) c.scrollLeft = scroll; }
+  if (mark) [...$app.querySelectorAll('[data-act]')].find(e => JSON.stringify(e.dataset) === mark)?.focus({ preventScroll: true });
+}
+
+// --------------------------------------------------------------- navigation
+// Screens live in the address, so the phone's back button works
+let cameFromApp = false; // opened straight on a stop? Back goes to Home
+function openFromAddress() {
+  const [view, id] = location.hash.slice(1).split('/');
+  if (view === 'stop' && id) Object.assign(route, { view, id: decodeURIComponent(id) });
+  else Object.assign(route, { view: view === 'find' ? 'find' : 'home', id: null });
+  editWalk = false; filter = 'All'; openRoute = null;
+  render();
+  window.scrollTo(0, 0);
+  if (route.view === 'find') document.getElementById('q').focus();
+  else refresh();
+}
+window.addEventListener('hashchange', () => { cameFromApp = true; openFromAddress(); });
+
+let searchTimer, searchRun = 0;
+$app.addEventListener('input', e => {
+  if (e.target.id !== 'q') return;
+  find.q = e.target.value.trim();
+  clearTimeout(searchTimer);
+  const run = ++searchRun;
+  if (find.q.length < 2) { Object.assign(find, { results: null, note: '' }); return render(); }
+  searchTimer = setTimeout(async () => {
+    let results = [], note = '';
+    try {
+      const res = await fetch('/api/stops?q=' + encodeURIComponent(find.q)), data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      results = data.results;
+      if (!results.length) note = `No stops match "${find.q}". Try the number on the stop pole.`;
+    } catch (err) { note = "Search didn't load. Check your connection and try again."; }
+    if (run !== searchRun) return; // a newer search has started
+    Object.assign(find, { results, note });
+    if (route.view === 'find') render();
+  }, 250);
+});
+
+async function findNearby() {
+  clearTimeout(searchTimer);
+  const run = ++searchRun;
+  Object.assign(find, { q: '', results: [], note: 'Finding stops near you' });
+  if (route.view === 'find') { document.getElementById('q').value = ''; render(); } else location.hash = 'find';
+  let results = null, note = '';
+  try {
+    const p = await locate(), res = await fetch(`/api/nearby-stops?lat=${p.lat}&lon=${p.lon}`);
+    if (!res.ok) throw new Error("Nearby stops didn't load. Try again.");
+    results = (await res.json()).results;
+    if (!results.length) note = 'No stops within 3 km of you.';
+  } catch (err) { note = err.message; }
+  if (run !== searchRun) return;
+  Object.assign(find, { results, note });
+  if (route.view === 'find') render();
+}
+
+const $feedback = document.getElementById('feedback'), $share = document.getElementById('shareBox');
+for (const box of [$feedback, $share]) box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
+
+// The phone's own share sheet where there is one, otherwise WhatsApp or a link
+async function share(heading, text, url) {
+  if (navigator.share) {
+    try { await navigator.share({ title: 'ÉireRoute', text, url }); }
+    catch (e) { if (e.name !== 'AbortError') toast('Could not open sharing'); }
+    return;
+  }
+  $share.querySelector('h2').textContent = heading;
+  $share.querySelector('p').textContent = text;
+  $share.querySelector('a').href = 'https://wa.me/?text=' + encodeURIComponent(`${text} ${url}`);
+  $share.querySelector('[data-copy]').onclick = async () => {
+    try { await navigator.clipboard.writeText(url); $share.close(); toast('Link copied'); }
+    catch (e) { $share.querySelector('p').textContent = `Copying is blocked. The link is ${url}`; }
   };
+  $share.showModal();
+}
+function shareTrip(id, dep) {
+  const url = `${location.origin}${location.pathname}?${new URLSearchParams({ stop: id, route: dep.route, headsign: dep.headsign || '', sched: dep.scheduled_time })}`;
+  const name = routeName(dep.route) + (dep.headsign ? ' to ' + dep.headsign : '');
+  return share('Share this departure', `I'm getting the ${name} from ${boards[id].data.stop_name}, due at ${clock(busMin(dep))}.`, url);
+}
 
+$feedback.querySelector('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, box = form.querySelector('textarea'), error = form.querySelector('[role=alert]'), send = form.querySelector('.btn');
+  const message = box.value.trim();
+  error.textContent = message ? '' : 'Write a message first.';
+  if (!message || send.disabled) return;
+  send.disabled = true;
+  try {
+    const id = route.view === 'stop' ? route.id : null;
+    const res = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message, stop_id: id, stop_name: boards[id]?.data?.stop_name || null }) });
+    if (!res.ok) throw new Error();
+    box.value = '';
+    $feedback.close();
+    toast('Feedback sent. Thank you.');
+  } catch (err) { error.textContent = "Feedback wasn't sent. Check your connection and try again."; }
+  send.disabled = false;
+});
 
-  // --- Theme toggle (light/dark) -----------------------------------------
-  // Applied first, before anything else, so there's no flash of the wrong
-  // theme while the rest of the page sets up.
-  const THEME_KEY = 'theme';
-  const themeToggle = document.getElementById('themeToggle');
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#0D1A29' : '#E6ECF1';
+}
 
-  function applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem(THEME_KEY, theme);
-    themeToggle.innerHTML = theme === 'light' ? ICONS.sun : ICONS.moon;
-    themeToggle.title = theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
-
-    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', theme === 'light' ? '#f7f5f0' : '#005a9c');
-    }
-  }
-
-  applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
-
-  themeToggle.addEventListener('click', () => {
-    const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-    applyTheme(current === 'light' ? 'dark' : 'light');
-  });
-
-  const searchInput = document.getElementById('stopSearch');
-  const searchResults = document.getElementById('searchResults');
-  const board = document.getElementById('board');
-  const boardLegend = document.getElementById('boardLegend');
-  const boardHeader = document.getElementById('boardHeader');
-  const stopNameLabel = document.getElementById('stopNameLabel');
-  const lastUpdated = document.getElementById('lastUpdated');
-  const loadingState = document.getElementById('loadingState');
-  const bellHint = document.getElementById('bellHint');
-  const bellHintDismiss = document.getElementById('bellHintDismiss');
-
-  const BELL_HINT_SEEN_KEY = 'bellHintSeen';
-
-  function maybeShowBellHint() {
-    if (localStorage.getItem(BELL_HINT_SEEN_KEY)) return;
-    bellHint.classList.remove('hidden');
-  }
-
-  bellHintDismiss.addEventListener('click', () => {
-    localStorage.setItem(BELL_HINT_SEEN_KEY, 'true');
-    bellHint.classList.add('hidden');
-  });
-  const emptyState = document.getElementById('emptyState');
-  const favouritesRow = document.getElementById('favouritesRow');
-  const activeAlertsPanel = document.getElementById('activeAlertsPanel');
-  const activeAlertsList = document.getElementById('activeAlertsList');
-  const favouriteToggle = document.getElementById('favouriteToggle');
-  const liveInfoToggle = document.getElementById('liveInfoToggle');
-  const liveInfoPanel = document.getElementById('liveInfoPanel');
-
-  liveInfoToggle.addEventListener('click', () => {
-    liveInfoPanel.classList.toggle('hidden');
-  });
-
-  // Deliberately NOT reading the last stop from localStorage here - the app
-  // should start with a genuinely clean slate every time it opens, not
-  // carry over stale state from a previous session.
-  let currentStopId = null;
-  let currentStopName = null;
-  let refreshTimer = null;
-  let searchDebounce = null;
-
-  // --- Favourites (saved stops) -----------------------------------------
-  function getFavourites() {
+const actions = {
+  stop: ({ id }) => { location.hash = 'stop/' + encodeURIComponent(id); },
+  find: () => { Object.assign(find, { q: '', results: null, note: '' }); location.hash = 'find'; },
+  near: findNearby,
+  back: () => { if (cameFromApp) history.back(); else location.hash = ''; },
+  retry: ({ id }) => { delete boards[id]; refresh(); },
+  save: ({ id }) => toggleSaved(id),
+  filter: ({ name }) => { filter = name; openRoute = null; },
+  feedback: () => { $feedback.querySelector('[role=alert]').textContent = ''; $feedback.showModal(); },
+  'share-app': () => share('Share this app', 'Live bus and train times for any stop in Ireland.', location.origin + location.pathname),
+  install: async () => { const p = installPrompt; installPrompt = null; await p?.prompt(); },
+  'shared-close': () => { shared = null; },
+  order: ({ by }) => { write('stopOrder', by); openRoute = null; },
+  expand: ({ key }) => { openRoute = openRoute === key ? null : key; },
+  remind: ({ id }, dep) => dep && toggleReminder(id, dep),
+  share: ({ id }, dep) => dep && shareTrip(id, dep),
+  'walk-edit': ({ id }) => { editWalk = true; if (walkMinutes(id) == null) setOwnWalk(id, 5); },
+  walk: ({ id, by }) => setOwnWalk(id, (walkMinutes(id) ?? 5) + Number(by)),
+  'walk-done': () => { editWalk = false; checkReminders(); },
+  'walk-here': async ({ id }) => {
+    toast('Finding you', 12000);
     try {
-      return JSON.parse(localStorage.getItem('favouriteStops') || '[]');
-    } catch (e) {
-      return [];
-    }
+      await locate();
+      setOwnWalk(id, null);
+      delete walks[id];
+      editWalk = false;
+      toast('Walk time updated');
+      updateWalk(id);
+    } catch (err) { toast(err.message.replace('search by name instead', 'set the minutes yourself'), 7000); }
+  },
+  any: ({ id }) => { const all = read('homeRoutes', {}); delete all[id]; write('homeRoutes', all); },
+  pin: ({ id, route: name, headsign }) => {
+    if (!isSaved(id)) toggleSaved(id);
+    write('homeRoutes', { ...read('homeRoutes', {}), [id]: { route: name, headsign } });
+    write('homeStop', id);
+    toast(`The ${routeName(name)} is now on your home screen`);
+  },
+  theme: () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', next);
+    applyTheme(next);
   }
-
-  function saveFavourites(favs) {
-    localStorage.setItem('favouriteStops', JSON.stringify(favs));
+};
+$app.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  let dep;
+  if (el.dataset.trip) {
+    const [r, headsign, scheduled_time] = JSON.parse(el.dataset.trip);
+    dep = boards[el.dataset.id].data.upcoming.find(d => sameTrip({ route: r, headsign, scheduled_time }, d));
   }
-
-  function isFavourite(stopId) {
-    return getFavourites().some(f => f.stop_id === stopId && f.isFavourite === true);
-  }
-
-  function toggleCurrentFavourite() {
-    if (!currentStopId) return;
-    let favs = getFavourites();
-    const existing = favs.find(f => f.stop_id === currentStopId);
-
-    if (existing && existing.isFavourite) {
-      // A real favourite - unstar removes it entirely (including any
-      // active alert on it, same as before)
-      favs = favs.filter(f => f.stop_id !== currentStopId);
-    } else if (existing) {
-      // This stop already has an alert-only entry (from tapping a bell
-      // without favouriting) - starring it now just upgrades that same
-      // entry to a real favourite rather than creating a duplicate
-      existing.isFavourite = true;
-      existing.stop_name = currentStopName;
-    } else {
-      // route/headsign null = "any bus" (no filter) until the user taps
-      // the bell on a specific departure row
-      favs.push({ stop_id: currentStopId, stop_name: currentStopName, route: null, headsign: null, isFavourite: true });
-    }
-
-    saveFavourites(favs);
-    updateFavouriteToggle();
-    renderFavourites();
-    renderBoardFromCache();
-  }
-
-  function updateFavouriteToggle() {
-    if (!currentStopId) return;
-    const active = isFavourite(currentStopId);
-    favouriteToggle.classList.toggle('active', active);
-    favouriteToggle.innerHTML = active ? ICONS.starFilled : ICONS.starOutline;
-    favouriteToggle.title = active ? 'Remove from saved stops' : 'Save this stop';
-  }
-
-  // --- Tap-to-select "alert me for this specific bus" ---------------------
-  let lastBoardUpcoming = [];  // the most recently loaded board's departures
-
-  function getCurrentFavourite() {
-    return getFavourites().find(f => f.stop_id === currentStopId);
-  }
-
-  function isAlertTarget(dep) {
-    const fav = getCurrentFavourite();
-    if (!fav || !fav.route) return false;
-    return fav.route === dep.route
-        && (fav.headsign || '') === (dep.headsign || '')
-        && fav.scheduled_time === dep.scheduled_time;
-  }
-
-  // Tapping a bell sets this exact departure (route + destination +
-  // scheduled time) as the alert target - WITHOUT saving the stop as a
-  // favourite. If the stop has no record at all yet, a lightweight
-  // "alert-only" entry is created (isFavourite: false) that never shows
-  // in the favourites row and never fills the star - it exists purely so
-  // the background leave-now check has something to watch. Tapping the
-  // star separately is what actually saves a stop as a real favourite.
-  // Matching on scheduled_time (not just route/headsign) is what makes
-  // this track one specific trip rather than any bus on that
-  // route/direction - two different departures can share a route and
-  // destination, and only the scheduled time tells them apart.
-  function toggleAlertTarget(route, headsign, scheduledTime) {
-    let favs = getFavourites();
-    let fav = favs.find(f => f.stop_id === currentStopId);
-
-    if (!fav) {
-      fav = { stop_id: currentStopId, stop_name: currentStopName, route: null, headsign: null, scheduled_time: null, isFavourite: false };
-      favs.push(fav);
-    }
-
-    const alreadyTarget = fav.route === route
-        && (fav.headsign || '') === (headsign || '')
-        && fav.scheduled_time === scheduledTime;
-
-    if (alreadyTarget) {
-      fav.route = null;
-      fav.headsign = null;
-      fav.scheduled_time = null;
-
-      // An alert-only entry (never favourited) has no purpose once its
-      // alert is turned off - remove it entirely rather than leaving an
-      // empty, invisible record sitting in storage forever
-      if (!fav.isFavourite) {
-        favs = favs.filter(f => f.stop_id !== currentStopId);
-      }
-    } else {
-      fav.route = route;
-      fav.headsign = headsign || null;
-      fav.scheduled_time = scheduledTime;
-
-      // A fresh, explicit bell-tap always re-arms notification eligibility
-      // for this trip today - even if it already fired once earlier (e.g.
-      // the user missed it, or is just re-confirming interest).
-      const todayKey = new Date().toDateString();
-      const freshTripKey = `${currentStopId}|${route}|${headsign || ''}|${scheduledTime}|${todayKey}`;
-      notifiedTrips.delete(freshTripKey);
-    }
-
-    saveFavourites(favs);
-    updateFavouriteToggle();
-    renderFavourites();
-    renderBoardFromCache();
-    renderAlertSetBanner();
-  }
-
-  // --- Alert-set banner with a one-tap walking-directions link -----------
-  const alertSetBanner = document.getElementById('alertSetBanner');
-  const alertSetBannerText = document.getElementById('alertSetBannerText');
-  const alertSetDirectionsBtn = document.getElementById('alertSetDirectionsBtn');
-  let currentStopLat = null;
-  let currentStopLon = null;
-
-  function renderAlertSetBanner() {
-    const fav = getCurrentFavourite();
-
-    if (!fav || !fav.route) {
-      alertSetBanner.classList.add('hidden');
-      return;
-    }
-
-    const destination = fav.headsign ? ` to ${fav.headsign}` : '';
-    alertSetBannerText.textContent =
-      `\u{1F514} Alert set: Route ${fav.route}${destination} at ${fav.scheduled_time}`;
-
-    if (currentStopLat !== null && currentStopLon !== null) {
-      alertSetDirectionsBtn.href =
-        `https://www.google.com/maps/dir/?api=1&destination=${currentStopLat},${currentStopLon}&travelmode=walking`;
-      alertSetDirectionsBtn.classList.remove('hidden');
-    } else {
-      // Stop coordinates haven't loaded yet (shouldn't normally happen,
-      // since the board response always includes them) - hide the link
-      // rather than send someone to a broken Maps URL
-      alertSetDirectionsBtn.classList.add('hidden');
-    }
-
-    alertSetBanner.classList.remove('hidden');
-  }
-
-  function renderBoardFromCache() {
-    if (lastBoardUpcoming.length > 0) {
-      renderBoardRows(lastBoardUpcoming);
-    }
-  }
-
-  // --- Show the first few departures, with a button for the rest ------
-  const BOARD_ROW_LIMIT = 8;
-  let showAllDepartures = false;
-  const showMoreBtn = document.getElementById('showMoreBtn');
-
-  function renderBoardRows(upcoming) {
-    const visible = showAllDepartures ? upcoming : upcoming.slice(0, BOARD_ROW_LIMIT);
-    board.innerHTML = visible.map(rowHtml).join('');
-    attachBellHandlers();
-
-    const hiddenCount = upcoming.length - BOARD_ROW_LIMIT;
-    if (hiddenCount > 0) {
-      showMoreBtn.textContent = showAllDepartures
-        ? 'Show fewer departures'
-        : `Show ${hiddenCount} later departure${hiddenCount === 1 ? '' : 's'}`;
-      showMoreBtn.classList.remove('hidden');
-    } else {
-      showMoreBtn.classList.add('hidden');
-    }
-  }
-
-  showMoreBtn.addEventListener('click', () => {
-    showAllDepartures = !showAllDepartures;
-    renderBoardFromCache();
-  });
-
-  function renderFavourites() {
-    renderActiveAlertsPanel();
-
-    const allFavs = getFavourites();
-    const favs = allFavs.filter(f => f.isFavourite === true);
-
-    if (allFavs.length === 0) {
-      favouritesRow.innerHTML = '';
-      enableAlertsBtn.classList.add('hidden');
-      return;
-    }
-
-    // If we now know the direction for the stop currently being viewed,
-    // backfill it onto the matching favourite so its chip stays accurate
-    if (currentStopId && currentStopDirection) {
-      const fav = allFavs.find(f => f.stop_id === currentStopId);
-      if (fav && fav.direction !== currentStopDirection) {
-        fav.direction = currentStopDirection;
-        saveFavourites(allFavs);
-      }
-    }
-
-    if (!locationEnabled) {
-      enableAlertsBtn.classList.remove('hidden');
-    }
-
-    favouritesRow.innerHTML = favs.map(f => {
-      const active = f.stop_id === currentStopId;
-      const walkMin = walkTimesByStop[f.stop_id];
-      const walkHtml = (walkMin !== undefined)
-        ? `<span class="walk-info">${ICONS.walk} ${Math.round(walkMin)} min walk</span>`
-        : '';
-      const routeHtml = f.route
-        ? `<span class="walk-info">&middot; Route ${escapeHtml(f.route)} @ ${escapeHtml(f.scheduled_time || '')}</span>`
-        : (f.direction ? `<span class="walk-info">&middot; &rarr; ${escapeHtml(f.direction)}</span>` : '');
-      return `<div class="fav-chip ${active ? 'active-chip' : ''}" data-id="${f.stop_id}" data-name="${escapeHtml(f.stop_name)}" data-direction="${escapeHtml(f.direction || '')}">
-                <span class="fav-chip-label">${ICONS.starFilled} ${escapeHtml(f.stop_name)} ${routeHtml} ${walkHtml}</span>
-                <button class="fav-chip-remove" data-remove-id="${f.stop_id}" data-remove-name="${escapeHtml(f.stop_name)}" title="Remove from favourites" aria-label="Remove ${escapeHtml(f.stop_name)} from favourites">
-                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-                </button>
-              </div>`;
-    }).join('');
-
-    favouritesRow.querySelectorAll('.fav-chip-label').forEach(label => {
-      const chip = label.closest('.fav-chip');
-      label.addEventListener('click', () => selectStop(chip.dataset.id, chip.dataset.name, chip.dataset.direction));
-    });
-
-    favouritesRow.querySelectorAll('.fav-chip-remove').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const id = btn.dataset.removeId;
-        const name = btn.dataset.removeName;
-        if (confirm(`Remove ${name} from your favourites?`)) {
-          removeFavourite(id);
-        }
-      });
-    });
-  }
-
-  // Shows every stop with a currently active bell alert, whether or not
-  // it's also a saved favourite - since an alert-only entry (see
-  // toggleAlertTarget) never appears in the favourites row above, this
-  // is the only place to see "what am I actually tracking right now"
-  // without having to remember and revisit each stop individually.
-  function renderActiveAlertsPanel() {
-    const active = getFavourites().filter(f => f.route);
-
-    if (active.length === 0) {
-      activeAlertsPanel.classList.add('hidden');
-      activeAlertsList.innerHTML = '';
-      return;
-    }
-
-    activeAlertsList.innerHTML = active.map(f => {
-      const destination = f.headsign ? ` &rarr; ${escapeHtml(f.headsign)}` : '';
-      return `<div class="active-alert-row" data-id="${f.stop_id}" data-name="${escapeHtml(f.stop_name)}" data-direction="${escapeHtml(f.direction || '')}">
-                <div>
-                  <span class="active-alert-label">${escapeHtml(f.stop_name)}</span>
-                  <span class="active-alert-meta">Route ${escapeHtml(f.route)}${destination} @ ${escapeHtml(f.scheduled_time)}</span>
-                </div>
-                <button class="active-alert-clear" data-clear-id="${f.stop_id}" title="Turn off this alert" aria-label="Turn off alert for ${escapeHtml(f.stop_name)}">
-                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-                </button>
-              </div>`;
-    }).join('');
-
-    activeAlertsList.querySelectorAll('.active-alert-row').forEach(row => {
-      row.addEventListener('click', (e) => {
-        if (e.target.closest('.active-alert-clear')) return;
-        selectStop(row.dataset.id, row.dataset.name, row.dataset.direction);
-      });
-    });
-
-    activeAlertsList.querySelectorAll('.active-alert-clear').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        clearAlertForStop(btn.dataset.clearId);
-      });
-    });
-
-    activeAlertsPanel.classList.remove('hidden');
-  }
-
-  // Turns off the alert on any stop, regardless of whether it's the one
-  // currently being viewed - lets the active-alerts panel clear an entry
-  // directly without needing to navigate to that stop's board first.
-  function clearAlertForStop(stopId) {
-    let favs = getFavourites();
-    const fav = favs.find(f => f.stop_id === stopId);
-    if (!fav) return;
-
-    fav.route = null;
-    fav.headsign = null;
-    fav.scheduled_time = null;
-
-    if (!fav.isFavourite) {
-      favs = favs.filter(f => f.stop_id !== stopId);
-    }
-
-    saveFavourites(favs);
-
-    if (stopId === currentStopId) {
-      updateFavouriteToggle();
-      renderAlertSetBanner();
-      renderBoardFromCache();
-    }
-    renderFavourites();
-  }
-
-  function removeFavourite(stopId) {
-    const favs = getFavourites().filter(f => f.stop_id !== stopId);
-    saveFavourites(favs);
-    if (stopId === currentStopId) {
-      updateFavouriteToggle();
-      renderAlertSetBanner();
-    }
-    renderFavourites();
-  }
-
-  favouriteToggle.addEventListener('click', toggleCurrentFavourite);
-
-  // --- GPS location, walk times, and leave-now alerts --------------------
-  const enableAlertsBtn = document.getElementById('enableAlertsBtn');
-  const leaveNowBanner = document.getElementById('leaveNowBanner');
-
-  let locationEnabled = false;
-  let userLat = null;
-  let userLon = null;
-  const walkTimesByStop = {};       // stop_id -> minutes
-  const notifiedTrips = new Set();  // "stopId|scheduledTime" already alerted
-  let leaveNowTimer = null;
-
-  enableAlertsBtn.addEventListener('click', enableLocationAndAlerts);
-
-  function enableLocationAndAlerts() {
-    if (!('geolocation' in navigator)) {
-      alert('Your browser does not support location access.');
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        userLat = position.coords.latitude;
-        userLon = position.coords.longitude;
-        locationEnabled = true;
-        enableAlertsBtn.classList.add('hidden');
-
-        // Keep location roughly up to date if the user is moving
-        navigator.geolocation.watchPosition(
-          (pos) => { userLat = pos.coords.latitude; userLon = pos.coords.longitude; },
-          () => { /* ignore watch errors - we still have the last known fix */ },
-          { enableHighAccuracy: false, maximumAge: 60000 }
-        );
-
-        if ('Notification' in window && Notification.permission === 'default') {
-          Notification.requestPermission();
-        }
-
-        refreshWalkTimesAndLeaveNow();
-        if (leaveNowTimer) clearInterval(leaveNowTimer);
-        leaveNowTimer = setInterval(refreshWalkTimesAndLeaveNow, 30000);
-      },
-      (err) => {
-        alert('Could not get your location: ' + err.message);
-      }
-    );
-  }
-
-  async function refreshWalkTimesAndLeaveNow() {
-    if (!locationEnabled) return;
-    let favs = getFavourites();
-    if (favs.length === 0) return;
-
-    let soonestLeaveIn = null;
-    let soonestLeaveStop = null;
-    let anyAlertCleared = false;
-    const idsToRemove = [];
-
-    for (const fav of favs) {
-      try {
-        // Walk time (cached server-side, cheap to call often)
-        const walkRes = await fetch(`/api/walk-time/${fav.stop_id}?lat=${userLat}&lon=${userLon}`);
-        const walkData = await walkRes.json();
-        if (walkData.walk_minutes !== undefined) {
-          walkTimesByStop[fav.stop_id] = walkData.walk_minutes;
-        }
-
-        // Next departure at this stop - respecting this favourite's exact
-        // route + destination + scheduled-time target if one is set
-        // (matching the specific trip the bell was tapped on, not just
-        // any bus on that route/direction), otherwise the soonest bus.
-        // Cancelled services are skipped entirely - no point alerting
-        // someone to rush for a bus that isn't coming.
-        const depRes = await fetch(`/api/departures/${fav.stop_id}`);
-        if (!depRes.ok) throw new Error('Departures unavailable'); // not the same as "it has left"
-        const depData = await depRes.json();
-        const upcoming = (depData.upcoming || []).filter(d => !d.cancelled);
-
-        const next = fav.route
-          ? upcoming.find(d => d.route === fav.route &&
-                                (fav.headsign || '') === (d.headsign || '') &&
-                                fav.scheduled_time === d.scheduled_time)
-          : upcoming[0];
-
-        if (!next) {
-          // A targeted trip that's no longer in the upcoming window has
-          // genuinely departed (today's schedule only moves forward in
-          // time, so a trip can't legitimately vanish and reappear) - not
-          // just "too far away right now". Clearing it here, not only for
-          // whichever stop happens to be on screen, is what stops a bell
-          // tapped once from silently turning into a permanent daily
-          // alert for every future occurrence of that same scheduled trip.
-          if (fav.route) {
-            fav.route = null;
-            fav.headsign = null;
-            fav.scheduled_time = null;
-            anyAlertCleared = true;
-
-            // An alert-only entry (never favourited) has no purpose once
-            // its alert clears - mark it for removal rather than leaving
-            // it behind as an invisible, empty record
-            if (!fav.isFavourite) {
-              idsToRemove.push(fav.stop_id);
-            }
-          }
-          continue;
-        }
-
-        const walkMin = walkTimesByStop[fav.stop_id];
-        if (walkMin === undefined) continue;
-
-        const leaveIn = next.due_in_minutes - walkMin;
-        // Scoped to today's date, not just stop+time - otherwise a daily
-        // recurring departure (same route, same scheduled time every day)
-        // would only ever notify once, ever, since this Set never clears
-        // on its own for as long as the app/tab stays open across days.
-        const todayKey = new Date().toDateString();
-        const tripKey = `${fav.stop_id}|${next.route}|${next.headsign || ''}|${next.scheduled_time}|${todayKey}`;
-
-        if (leaveIn <= 0 && !notifiedTrips.has(tripKey)) {
-          notifiedTrips.add(tripKey);
-          sendLeaveNowNotification(fav.stop_name, next.route, next.headsign);
-        }
-
-        if (soonestLeaveIn === null || leaveIn < soonestLeaveIn) {
-          soonestLeaveIn = leaveIn;
-          soonestLeaveStop = fav.stop_name;
-        }
-      } catch (e) {
-        // One stop failing shouldn't block the others
-        console.log('Walk/departure check failed for', fav.stop_id, e);
-      }
-    }
-
-    if (anyAlertCleared) {
-      if (idsToRemove.length > 0) {
-        favs = favs.filter(f => !idsToRemove.includes(f.stop_id));
-      }
-      saveFavourites(favs);
-      renderAlertSetBanner(); // in case the cleared alert was for the stop on screen right now
-    }
-
-    renderFavourites();
-    renderLeaveNowBanner(soonestLeaveIn, soonestLeaveStop);
-  }
-
-  function renderLeaveNowBanner(leaveIn, stopName) {
-    if (leaveIn === null) {
-      leaveNowBanner.classList.add('hidden');
-      return;
-    }
-
-    if (leaveIn <= 0) {
-      leaveNowBanner.textContent = `Leave now for your bus from ${stopName}!`;
-    } else {
-      leaveNowBanner.textContent = `Leave ${stopName} in ${Math.round(leaveIn)} min to catch your bus.`;
-    }
-    leaveNowBanner.classList.remove('hidden');
-  }
-
-  function sendLeaveNowNotification(stopName, route, headsign) {
-    const title = `Leave now for the ${route}!`;
-    const body = `${headsign ? headsign + ' - ' : ''}from ${stopName}`;
-
-    if ('Notification' in window && Notification.permission === 'granted') {
-      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
-        navigator.serviceWorker.ready.then((reg) => {
-          reg.showNotification(title, { body, icon: '/icons/icon-192.png' });
-        });
-      } else {
-        new Notification(title, { body });
-      }
-    }
-  }
-
-  emptyState.classList.remove('hidden');
-
-  // --- Search ---------------------------------------------------------
-  searchInput.addEventListener('input', () => {
-    clearTimeout(searchDebounce);
-    const q = searchInput.value.trim();
-    if (q.length < 2) {
-      searchResults.classList.add('hidden');
-      return;
-    }
-    searchDebounce = setTimeout(() => runSearch(q), 300);
-  });
-
-  async function runSearch(q) {
-    try {
-      const res = await fetch(`/api/stops?q=${encodeURIComponent(q)}`);
-      const data = await res.json();
-      renderSearchResults(data.results || []);
-    } catch (e) {
-      searchResults.innerHTML = '<div class="search-result">Search failed - is the server running?</div>';
-      searchResults.classList.remove('hidden');
-    }
-  }
-
-  function renderSearchResults(results) {
-    if (results.length === 0) {
-      searchResults.innerHTML = '<div class="search-result">No stops found.</div>';
-      searchResults.classList.remove('hidden');
-      return;
-    }
-    searchResults.innerHTML = results.map(r => {
-      const directionHtml = r.direction
-        ? `<span class="result-direction">&rarr; towards ${escapeHtml(r.direction)}</span>`
-        : '';
-      const codeHtml = r.stop_code
-        ? `<span class="sid">Stop ${escapeHtml(r.stop_code)}</span>`
-        : '';
-      const distanceHtml = (r.distance_km !== undefined)
-        ? `<span class="sid">${r.distance_km < 1 ? Math.round(r.distance_km * 1000) + ' m' : r.distance_km.toFixed(1) + ' km'}</span>`
-        : '';
-      // NTA stop IDs say what stops there: IR is Irish Rail, GA is Luas
-      const kind = { IR: 'Train station', GA: 'Luas stop' }[r.stop_id.slice(4, 6)];
-      const kindHtml = kind ? `<span class="sid">${kind}</span>` : '';
-      return `<div class="search-result" data-id="${r.stop_id}" data-name="${escapeHtml(r.stop_name)}" data-direction="${escapeHtml(r.direction || '')}">
-         ${escapeHtml(r.stop_name)} ${distanceHtml} ${kindHtml} ${kind === 'Train station' ? '' : codeHtml + ' ' + directionHtml}
-       </div>`;
-    }).join('');
-    searchResults.classList.remove('hidden');
-
-    searchResults.querySelectorAll('.search-result').forEach(el => {
-      el.addEventListener('click', () => {
-        selectStop(el.dataset.id, el.dataset.name, el.dataset.direction);
-      });
-    });
-  }
-
-  // --- Stops near me (works immediately, no favourite needed first) -----
-  const nearbyStopsBtn = document.getElementById('nearbyStopsBtn');
-
-  nearbyStopsBtn.addEventListener('click', () => {
-    if (userLat !== null && userLon !== null) {
-      loadNearbyStops(userLat, userLon);
-      return;
-    }
-
-    if (!('geolocation' in navigator)) {
-      alert('Your browser does not support location access.');
-      return;
-    }
-
-    nearbyStopsBtn.disabled = true;
-    nearbyStopsBtn.textContent = 'Locating...';
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        userLat = position.coords.latitude;
-        userLon = position.coords.longitude;
-        loadNearbyStops(userLat, userLon);
-      },
-      (err) => {
-        nearbyStopsBtn.disabled = false;
-        nearbyStopsBtn.textContent = '\u{1F4CD} Stops near me';
-        alert('Could not get your location: ' + err.message);
-      }
-    );
-  });
-
-  async function loadNearbyStops(lat, lon) {
-    nearbyStopsBtn.disabled = true;
-    nearbyStopsBtn.textContent = 'Finding nearby stops...';
-
-    try {
-      const res = await fetch(`/api/nearby-stops?lat=${lat}&lon=${lon}`);
-      const data = await res.json();
-      renderSearchResults(data.results || []);
-    } catch (e) {
-      searchResults.innerHTML = '<div class="search-result">Could not load nearby stops.</div>';
-      searchResults.classList.remove('hidden');
-    } finally {
-      nearbyStopsBtn.disabled = false;
-      nearbyStopsBtn.textContent = '\u{1F4CD} Stops near me';
-    }
-  }
-
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('.search-wrap')) {
-      searchResults.classList.add('hidden');
-    }
-  });
-
-  // --- Selecting a stop -------------------------------------------------
-  let currentStopDirection = null;
-  let currentStopCode = null;
-  let sharedTripTarget = null;  // {route, headsign, scheduled_time} from a shared-trip link, if any
-
-  function selectStop(stopId, stopName, direction) {
-    currentStopId = stopId;
-    currentStopName = stopName;
-    currentStopDirection = direction || null;
-    currentStopCode = null;
-    currentStopLat = null;
-    currentStopLon = null;
-    localStorage.setItem('lastStopId', stopId);
-    localStorage.setItem('lastStopName', stopName);
-
-    // A different stop: start from a clean board so the skeleton shows
-    // once, instead of the previous stop's rows sitting there meanwhile
-    lastBoardUpcoming = [];
-    showAllDepartures = false;
-    board.classList.add('hidden');
-    showMoreBtn.classList.add('hidden');
-
-    searchInput.value = '';
-    searchResults.classList.add('hidden');
-    emptyState.classList.add('hidden');
-    boardHeader.classList.remove('hidden');
-    updateStopNameLabel();
-
-    updateFavouriteToggle();
-    renderFavourites();
-    renderAlertSetBanner();
-
-    loadBoard();
-    if (refreshTimer) clearInterval(refreshTimer);
-    refreshTimer = setInterval(loadBoard, 30000); // refresh every 30s
-  }
-
-  function updateStopNameLabel() {
-    // Name on its own line; stop number + direction on a second line
-    // that never gets cut off - that's how people pick the right side of
-    // the road
-    const parts = [];
-    if (currentStopCode) parts.push(`Stop ${escapeHtml(currentStopCode)}`);
-    if (currentStopDirection) parts.push(`&rarr; towards ${escapeHtml(currentStopDirection)}`);
-    const subHtml = parts.length
-      ? `<span class="stop-sub">${parts.join(' &middot; ')}</span>`
-      : '';
-    stopNameLabel.innerHTML = `<span class="stop-name">${escapeHtml(currentStopName)}</span>${subHtml}`;
-  }
-
-  async function loadBoard() {
-    if (!currentStopId) return;
-    const stopId = currentStopId;
-    // Only show the skeleton when there's nothing on screen yet - on a
-    // background refresh the old rows stay put and are swapped in place,
-    // so the board no longer jumps down every 30 seconds
-    const isFirstLoad = lastBoardUpcoming.length === 0 && board.classList.contains('hidden');
-    if (isFirstLoad) loadingState.classList.remove('hidden');
-
-    try {
-      const res = await fetch(`/api/departures/${stopId}`);
-      if (!res.ok) throw new Error('Departures unavailable');
-      const data = await res.json();
-      if (stopId !== currentStopId) return; // another stop was chosen meanwhile
-      renderBoard(data);
-    } catch (e) {
-      if (stopId !== currentStopId) return;
-      board.innerHTML = '<div id="emptyState">Could not reach the server. Is app.py still running?</div>';
-      board.classList.remove('hidden');
-    } finally {
-      if (stopId === currentStopId) loadingState.classList.add('hidden');
-    }
-  }
-
-  // Once a targeted trip's scheduled time passes, the backend stops
-  // returning it in "upcoming" entirely (it's already departed). That's
-  // our signal to auto-clear the alert - otherwise the bell would stay
-  // lit and the banner would keep showing a bus that already left.
-  function pruneExpiredAlertTarget(upcoming) {
-    if (!currentStopId) return false;
-    let favs = getFavourites();
-    const fav = favs.find(f => f.stop_id === currentStopId);
-    if (!fav || !fav.route) return false;
-
-    const stillPresent = upcoming.some(d =>
-      d.route === fav.route &&
-      (fav.headsign || '') === (d.headsign || '') &&
-      fav.scheduled_time === d.scheduled_time
-    );
-
-    if (stillPresent) return false;
-
-    fav.route = null;
-    fav.headsign = null;
-    fav.scheduled_time = null;
-
-    // An alert-only entry (never favourited) has no purpose once its
-    // alert clears - remove it entirely rather than leaving it behind
-    if (!fav.isFavourite) {
-      favs = favs.filter(f => f.stop_id !== currentStopId);
-    }
-
-    saveFavourites(favs);
-    return true;
-  }
-
-  function renderBoard(data) {
-    const upcoming = data.upcoming || [];
-    lastBoardUpcoming = upcoming;
-
-    const alertWasCleared = pruneExpiredAlertTarget(upcoming);
-
-    let stopHeaderChanged = false;
-    if (data.stop_name && data.stop_name !== currentStopName) {
-      currentStopName = data.stop_name;
-      localStorage.setItem('lastStopName', data.stop_name);
-      stopHeaderChanged = true;
-    }
-    if (data.stop_direction && data.stop_direction !== currentStopDirection) {
-      currentStopDirection = data.stop_direction;
-      stopHeaderChanged = true;
-    }
-    if (data.stop_code && data.stop_code !== currentStopCode) {
-      currentStopCode = data.stop_code;
-      stopHeaderChanged = true;
-    }
-    if (data.stop_lat != null && data.stop_lon != null) {
-      currentStopLat = data.stop_lat;
-      currentStopLon = data.stop_lon;
-    }
-    if (stopHeaderChanged || alertWasCleared) {
-      updateStopNameLabel();
-      renderFavourites(); // chips may need their direction/route target updated too
-    }
-    renderAlertSetBanner();
-
-    if (upcoming.length === 0) {
-      board.innerHTML = '<div id="emptyState">No departures in the next 90 minutes.</div>';
-      board.classList.remove('hidden');
-      boardLegend.classList.add('hidden');
-      bellHint.classList.add('hidden');
-      showMoreBtn.classList.add('hidden');
-    } else {
-      renderBoardRows(upcoming);
-      board.classList.remove('hidden');
-      boardLegend.classList.remove('hidden');
-      maybeShowBellHint();
-    }
-
-    const now = new Date();
-    lastUpdated.textContent = `Updated ${now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
-  }
-
-  function attachBellHandlers() {
-    board.querySelectorAll('.row-bell').forEach(btn => {
-      btn.addEventListener('click', () => {
-        toggleAlertTarget(btn.dataset.route, btn.dataset.headsign, btn.dataset.scheduled);
-      });
-    });
-    board.querySelectorAll('.row-share-trip').forEach(btn => {
-      btn.addEventListener('click', () => {
-        shareTripDeparture(btn.dataset.route, btn.dataset.headsign, btn.dataset.scheduled, btn.dataset.due);
-      });
-    });
-  }
-
-  function operatorBadgeHtml(dep) {
-    if (!dep.operator_label) return '';
-    return `<span class="op-badge" style="background:${escapeHtml(dep.operator_color || '#6b7686')};">${escapeHtml(dep.operator_label)}</span>`;
-  }
-
-  function isSharedTripMatch(dep) {
-    if (!sharedTripTarget) return false;
-    return dep.route === sharedTripTarget.route
-        && (dep.headsign || '') === (sharedTripTarget.headsign || '')
-        && dep.scheduled_time === sharedTripTarget.scheduled_time;
-  }
-
-  function rowHtml(dep) {
-    const isTarget = isAlertTarget(dep);
-    const isShared = isSharedTripMatch(dep);
-    const bellTitle = isTarget
-      ? 'Alerts are set for this bus - tap to remove'
-      : 'Tap to get a leave-now alert for this exact bus';
-    const badgeHtml = operatorBadgeHtml(dep);
-    const shareTripBtn = `
-        <button class="row-share-trip"
-                data-route="${escapeHtml(dep.route)}"
-                data-headsign="${escapeHtml(dep.headsign || '')}"
-                data-scheduled="${escapeHtml(dep.scheduled_time)}"
-                data-due="${dep.due_in_minutes}"
-                title="Share this exact bus with a friend">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/>
-            <path d="M16 6l-4-4-4 4"/>
-            <path d="M12 2v14"/>
-          </svg>
-        </button>`;
-
-    if (dep.cancelled) {
-      return `
-        <div class="row cancelled-row ${isShared ? 'shared-trip-highlight' : ''}">
-          <div class="route">${badgeHtml}${escapeHtml(dep.route)}</div>
-          <div>
-            <div class="headsign">${escapeHtml(dep.headsign || '')}</div>
-            <span class="sched sched-strike">sched ${dep.scheduled_time}</span>
-          </div>
-          <div class="due">
-            <span class="mins cancelled-label">Cancelled</span>
-          </div>
-        </div>`;
-    }
-
-    let statusClass = 'no-data';
-
-    if (dep.has_live_data) {
-      const d = dep.delay_minutes;
-      if (Math.abs(d) <= 5) {
-        statusClass = Math.abs(d) < 1 ? 'on-time' : (d > 0 ? 'late' : 'on-time');
-      } else if (d > 5) {
-        statusClass = 'very-late';
-      } else {
-        statusClass = 'on-time';
-      }
-    }
-
-    // Live trips get a dot (and a "+N late" tag), so status no longer
-    // depends on telling green from grey or red
-    const liveDot = dep.has_live_data ? '<span class="live-dot" aria-hidden="true"></span>' : '';
-    const lateBy = dep.has_live_data ? Math.round(dep.delay_minutes) : 0;
-    const delayTag = lateBy >= 2
-      ? `<span class="delay-tag ${statusClass}">+${lateBy} late</span>`
-      : '';
-
-    return `
-      <div class="row ${isTarget ? 'alert-target' : ''} ${isShared ? 'shared-trip-highlight' : ''}">
-        <div class="route">${badgeHtml}${escapeHtml(dep.route)}</div>
-        <div>
-          <div class="headsign">${escapeHtml(dep.headsign || '')}</div>
-          <span class="sched">sched ${dep.scheduled_time}</span>
-        </div>
-        <div class="due">
-          <span class="mins ${statusClass}">${liveDot}${dep.due_in_minutes}'</span>
-          ${delayTag}
-        </div>
-        <button class="row-bell ${isTarget ? 'active' : ''}"
-                data-route="${escapeHtml(dep.route)}"
-                data-headsign="${escapeHtml(dep.headsign || '')}"
-                data-scheduled="${escapeHtml(dep.scheduled_time)}"
-                title="${bellTitle}">${ICONS.bell}</button>
-        ${shareTripBtn}
-      </div>`;
-  }
-
-  function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  }
-
-  // --- Shared-trip links ---------------------------------------------------
-  // If someone opened a link generated by the per-row share button, the URL
-  // carries ?stop=&route=&headsign=&sched= identifying one exact departure.
-  // This takes priority over restoring the last-viewed stop.
-  const sharedTripBanner = document.getElementById('sharedTripBanner');
-  const sharedTripBannerText = document.getElementById('sharedTripBannerText');
-  const sharedTripBannerDismiss = document.getElementById('sharedTripBannerDismiss');
-
-  sharedTripBannerDismiss.addEventListener('click', () => {
-    sharedTripTarget = null;
-    sharedTripBanner.classList.add('hidden');
-    renderBoardFromCache();
-  });
-
-  const urlParams = new URLSearchParams(window.location.search);
-  const sharedStopId = urlParams.get('stop');
-
-  // --- Show a clean home screen on open, or load a shared trip instead ---
-  // We deliberately do NOT auto-restore the last-viewed stop here - opening
-  // the app should always show the search box, "stops near me", and
-  // favourites, not silently jump back into whatever was open last time.
-  renderFavourites();
-
-  if (sharedStopId) {
-    sharedTripTarget = {
-      route: urlParams.get('route') || '',
-      headsign: urlParams.get('headsign') || '',
-      scheduled_time: urlParams.get('sched') || '',
-    };
-
-    const destination = sharedTripTarget.headsign ? ` to ${sharedTripTarget.headsign}` : '';
-    sharedTripBannerText.textContent =
-      `\u{1F44B} Shared trip: Route ${sharedTripTarget.route}${destination} at ${sharedTripTarget.scheduled_time}`;
-    sharedTripBanner.classList.remove('hidden');
-
-    // Stop name will be corrected automatically once the board loads
-    // (renderBoard reads stop_name/direction from the API response)
-    selectStop(sharedStopId, sharedStopId, null);
-
-    // Clean the URL so a page refresh later doesn't keep re-showing the
-    // banner for a trip that may have already passed
-    window.history.replaceState({}, '', window.location.pathname);
-  }
-
-  // --- PWA install prompt -------------------------------------------------
-  let deferredInstallPrompt = null;
-  const installBtn = document.getElementById('installBtn');
-
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    installBtn.style.display = 'block';
-  });
-
-  installBtn.addEventListener('click', async () => {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    installBtn.style.display = 'none';
-  });
-
-  // --- Register service worker (required for installability) -----------
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      console.log('Service worker registration failed - app still works, just not installable yet.');
-    });
-  }
-
-  // --- Feedback form -------------------------------------------------------
-  const feedbackFab = document.getElementById('feedbackFab');
-  const feedbackPanel = document.getElementById('feedbackPanel');
-  const feedbackText = document.getElementById('feedbackText');
-  const feedbackCancel = document.getElementById('feedbackCancel');
-  const feedbackSubmit = document.getElementById('feedbackSubmit');
-  const feedbackStatus = document.getElementById('feedbackStatus');
-
-  feedbackFab.addEventListener('click', () => {
-    feedbackPanel.classList.remove('hidden');
-    feedbackStatus.classList.add('hidden');
-    feedbackText.value = '';
-    feedbackText.focus();
-  });
-
-  feedbackCancel.addEventListener('click', () => {
-    feedbackPanel.classList.add('hidden');
-  });
-
-  feedbackPanel.addEventListener('click', (e) => {
-    if (e.target === feedbackPanel) feedbackPanel.classList.add('hidden');
-  });
-
-  feedbackSubmit.addEventListener('click', async () => {
-    const message = feedbackText.value.trim();
-    if (!message) return;
-
-    feedbackSubmit.disabled = true;
-    feedbackSubmit.textContent = 'Sending...';
-
-    try {
-      const res = await fetch('/api/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message,
-          stop_id: currentStopId || null,
-          stop_name: currentStopName || null,
-        }),
-      });
-
-      if (!res.ok) throw new Error('Request failed');
-
-      feedbackStatus.textContent = 'Thanks - feedback sent!';
-      feedbackStatus.classList.remove('hidden');
-      feedbackText.value = '';
-      setTimeout(() => feedbackPanel.classList.add('hidden'), 1200);
-    } catch (e) {
-      feedbackStatus.textContent = 'Could not send feedback - try again later.';
-      feedbackStatus.style.color = 'var(--red)';
-      feedbackStatus.classList.remove('hidden');
-    } finally {
-      feedbackSubmit.disabled = false;
-      feedbackSubmit.textContent = 'Send';
-    }
-  });
-  // --- Share this app -----------------------------------------------------
-  const shareBtn = document.getElementById('shareBtn');
-  const sharePanel = document.getElementById('sharePanel');
-  const shareWhatsApp = document.getElementById('shareWhatsApp');
-  const shareCopyLink = document.getElementById('shareCopyLink');
-  const shareCancel = document.getElementById('shareCancel');
-  const shareStatus = document.getElementById('shareStatus');
-
-  function getShareContent() {
-    const url = window.location.origin + '/';
-    const text = currentStopName
-      ? `I've been using this to check live bus times at ${currentStopName} - handy if you're nearby too:`
-      : 'Live bus and train times for any stop in Ireland - worth a look if you take public transport:';
-    return { url, text, title: 'ÉireRoute' };
-  }
-
-  // Builds a deep link to one exact departure (stop + route + destination +
-  // scheduled time) so whoever opens it sees that specific bus highlighted,
-  // not just the app's home screen.
-  function getTripShareContent(route, headsign, scheduledTime, dueMinutes) {
-    const params = new URLSearchParams({
-      stop: currentStopId,
-      route: route,
-      headsign: headsign || '',
-      sched: scheduledTime,
-    });
-    const url = `${window.location.origin}/?${params.toString()}`;
-    const destination = headsign ? ` to ${headsign}` : '';
-    // "as of just now" makes clear the minutes are a snapshot, not live -
-    // by the time a friend opens the link, the real countdown (which the
-    // linked page shows correctly) will have moved on.
-    const text = `Want to join me? I'm catching the ${route}${destination} from ${currentStopName}, scheduled for ${scheduledTime} (about ${dueMinutes} min away as of just now). Tap for the live countdown:`;
-    return { url, text, title: `Route ${route}${destination}` };
-  }
-
-  async function shareContent({ url, text, title }) {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title, text, url });
-      } catch (e) {
-        // User cancelled the share sheet - nothing to do
-      }
-      return;
-    }
-
-    // Desktop fallback: a small panel with direct options
-    shareWhatsApp.href = `https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`;
-    shareCopyLink.dataset.url = url;
-    shareStatus.classList.add('hidden');
-    sharePanel.classList.remove('hidden');
-  }
-
-  shareBtn.addEventListener('click', () => shareContent(getShareContent()));
-
-  function shareTripDeparture(route, headsign, scheduledTime, dueMinutes) {
-    shareContent(getTripShareContent(route, headsign, scheduledTime, dueMinutes));
-  }
-
-  shareCancel.addEventListener('click', () => {
-    sharePanel.classList.add('hidden');
-  });
-
-  sharePanel.addEventListener('click', (e) => {
-    if (e.target === sharePanel) sharePanel.classList.add('hidden');
-  });
-
-  shareCopyLink.addEventListener('click', async () => {
-    const url = shareCopyLink.dataset.url || getShareContent().url;
-    try {
-      await navigator.clipboard.writeText(url);
-      shareStatus.textContent = 'Link copied!';
-      shareStatus.classList.remove('hidden');
-    } catch (e) {
-      shareStatus.textContent = 'Could not copy - copy the address bar URL instead.';
-      shareStatus.style.color = 'var(--red)';
-      shareStatus.classList.remove('hidden');
-    }
-  });
-
-  // Set every static icon-bearing button to the matching SVG once, up
-  // front - replaces the platform emoji these all used before. Placed at
-  // the very end of the script, after every button it touches has
-  // already been declared above.
-  nearbyStopsBtn.innerHTML = `${ICONS.mapPin} Stops near me`;
-  enableAlertsBtn.innerHTML = `${ICONS.mapPin} Enable walk times &amp; leave-now alerts`;
-  liveInfoToggle.innerHTML = ICONS.infoCircle;
-  alertSetDirectionsBtn.innerHTML = `${ICONS.compass} Walking directions`;
-  shareBtn.innerHTML = `${ICONS.share} Share this app`;
-  shareWhatsApp.innerHTML = `${ICONS.messageCircle} WhatsApp`;
-  shareCopyLink.innerHTML = `${ICONS.link} Copy link`;
-  feedbackFab.innerHTML = ICONS.messageCircle;
+  await actions[el.dataset.act](el.dataset, dep);
+  render();
+});
+
+// -------------------------------------------------------------------- start
+applyTheme(document.documentElement.dataset.theme);
+const link = new URLSearchParams(location.search);
+if (link.get('stop')) {
+  const [h, m] = (link.get('sched') || '').split(':'); // older links can say 24:15
+  if (link.get('route') && m) shared = { stop: link.get('stop'), route: link.get('route'), headsign: link.get('headsign') || '', scheduled_time: String(h % 24).padStart(2, '0') + ':' + m };
+  // Tidy the address, so reloading later doesn't bring back an old trip
+  history.replaceState(null, '', location.pathname + '#stop/' + encodeURIComponent(link.get('stop')));
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; render(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; render(); });
+openFromAddress();
+setInterval(refresh, 30000);
+setInterval(() => { checkReminders(); if (!document.hidden && route.view !== 'find') render(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+// If location is already allowed, use it. Otherwise wait to be asked.
+navigator.permissions?.query({ name: 'geolocation' }).then(p => p.state === 'granted' && locate().then(() => watchedStops().forEach(updateWalk))).catch(() => {});
+navigator.serviceWorker?.register('/sw.js').catch(() => {});
 </script>
-
 </body>
 </html>

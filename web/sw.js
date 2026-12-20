@@ -8,7 +8,7 @@
 // clean up the old cache - without it, phones in particular can keep
 // showing an old cached version of the page indefinitely.
 
-const CACHE_NAME = "departures-shell-v3";
+const CACHE_NAME = "departures-shell-v4";
 const SHELL_FILES = ["/", "/index.html", "/manifest.json"];
 
 self.addEventListener("install", (event) => {
