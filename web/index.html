@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://REPLACE-WITH-YOUR-RENDER-URL.onrender.com/icons/icon-512.png" />
 <meta name="twitter:card" content="summary" />
 
-<meta name="theme-color" content="#E6ECF1" />
+<meta name="theme-color" content="#FFFFFF" />
 <script>
   // Set before first paint, so the wrong colours never flash. Dark until told otherwise
   document.documentElement.dataset.theme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
@@ -23,21 +23,21 @@
 <link rel="icon" href="/icons/icon-192.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+  /* Line map: plain ground, one magenta line. --rail is the only accent */
   :root {
-    --navy: #10233A; --signal: #FFC91F; --alarm: #A3171F;
-    --ground: #E6ECF1; --surface: #FFFFFF; --ink: #10233A; --sub: #42546A; --line: #B9C5D0; --live: #006B4F; --late: #A3171F;
-    --strong: #10233A; --on-strong: #FFFFFF;
+    --ground: #FFFFFF; --surface: #FFFFFF; --ink: #1B1846; --sub: #55527A; --line: #DCDBE8; --live: #006B4F; --late: #A3171F;
+    --strong: #1B1846; --on-strong: #FFFFFF; --rail: #C2006F; --on-rail: #FFFFFF; --tint: #FBE6F1; --alarm: #A3171F;
     color-scheme: light;
   }
   [data-theme="dark"] {
-    --ground: #0D1A29; --surface: #15273B; --ink: #EEF3F7; --sub: #AAB9C8; --line: #31465C; --live: #62D6AE; --late: #FF9C9C;
-    --strong: #EEF3F7; --on-strong: #10233A;
+    --ground: #1A1742; --surface: #1A1742; --ink: #F3F2FF; --sub: #B9B6DD; --line: #3B3770; --live: #62D6AE; --late: #FF9C9C;
+    --strong: #F3F2FF; --on-strong: #1A1742; --rail: #FF73BC; --on-rail: #1A1742; --tint: #3A2460;
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.3 Overpass, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.3 Cabin, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
   #app { max-width: 480px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; border: 0; background: none; padding: 0; text-align: left; }
@@ -51,44 +51,41 @@
   .pad { padding-left: 20px; padding-right: 20px; }
   .top { padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .top > div, .top > .open { flex: 1; min-width: 0; min-height: 44px; }
-  .icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 8px; }
+  .icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; }
   .icon.back { margin-left: -12px; }
-  .btn { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 52px; width: 100%; padding: 8px 16px 6px; border-radius: 8px; background: var(--navy); color: #FFFFFF; font-weight: 700; font-size: 17px; }
-  .btn.signal { background: var(--signal); color: var(--navy); }
+  .btn { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 52px; width: 100%; padding: 7px 16px; border-radius: 26px; background: var(--strong); color: var(--on-strong); font-weight: 700; font-size: 17px; }
   .btn.ghost { background: none; color: var(--ink); border: 2px solid var(--ink); }
   .btn:disabled { opacity: 0.7; cursor: default; }
   .text-btn { min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
   .grow { flex: 1; }
 
-  /* The answer: when to leave. Always navy on signal yellow, in both themes */
-  .hero { background: var(--signal); color: var(--navy); padding-top: 20px; padding-bottom: 12px; }
+  /* The answer: when to leave */
+  .hero { padding-top: 20px; padding-bottom: 12px; }
   .hero .lead { font-size: 22px; font-weight: 700; }
-  .hero .big { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 -8px; font-weight: 900; line-height: 104px; font-size: 44px; letter-spacing: -1px; white-space: nowrap; }
-  .hero .big b { font-size: 132px; letter-spacing: -5px; font-weight: 900; }
+  .hero .big { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 -8px; color: var(--rail); font-weight: 700; line-height: 104px; font-size: 44px; letter-spacing: -1px; white-space: nowrap; }
+  .hero .big b { font-size: 148px; letter-spacing: -8px; padding-right: 8px; }
   .hero .big.word { font-size: 60px; letter-spacing: -2px; }
   .hero .what { font-size: 18px; }
   .hero .btn { margin-top: 16px; }
-  .hero .btn.ghost { color: var(--navy); border-color: var(--navy); }
-  .hero :focus-visible { outline-color: var(--navy); }
   .walkline { margin-top: 18px; }
   .walkline .bar { display: flex; align-items: center; height: 36px; }
-  .walkline .wait { height: 8px; border: 2px solid var(--navy); border-right: 0; }
-  .walkline .walk { min-width: 104px; height: 28px; padding-top: 2px; background: var(--navy); color: #FFFFFF; font-weight: 700; font-size: 15px; display: grid; place-items: center; white-space: nowrap; }
+  .walkline .wait { height: 10px; background: var(--rail); border-radius: 5px 0 0 5px; }
+  .walkline .walk { min-width: 104px; height: 30px; border-radius: 15px; background: var(--rail); color: var(--on-rail); font-weight: 700; font-size: 15px; display: grid; place-items: center; white-space: nowrap; }
   .walkline .times { display: flex; font-weight: 600; font-size: 15px; }
   .walkline .times .w { min-width: 104px; }
   .stepper { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
-  .stepper .step { width: 48px; height: 48px; border: 2px solid currentColor; border-radius: 8px; font-size: 26px; font-weight: 700; text-align: center; line-height: 1; }
+  .stepper .step { width: 48px; height: 48px; border: 2px solid currentColor; border-radius: 50%; font-size: 26px; font-weight: 700; text-align: center; line-height: 1; }
   .stepper output { min-width: 84px; text-align: center; font-size: 20px; font-weight: 700; }
   .warn { background: var(--alarm); color: #FFFFFF; padding-top: 14px; padding-bottom: 12px; font-weight: 600; }
-  .strip { background: var(--surface); padding-top: 15px; padding-bottom: 13px; }
+  .strip { border-top: 1px solid var(--line); padding-top: 14px; padding-bottom: 14px; }
   .stops { padding-top: 18px; }
   .stops li + li { border-top: 1px solid var(--line); }
   .stops li button { width: 100%; min-height: 64px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .stops .num { font-size: 22px; font-weight: 700; white-space: nowrap; }
   .stops .num.small { font-size: 17px; }
   .dock { position: sticky; bottom: 0; background: var(--ground); padding-top: 12px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 10px; }
-  .find { flex: 1; height: 52px; border: 2px solid var(--ink); border-radius: 8px; background: var(--surface); display: flex; align-items: center; gap: 10px; padding: 2px 14px 0; font-size: 17px; }
-  .square { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--strong); color: var(--on-strong); }
+  .find { flex: 1; height: 52px; border: 2px solid var(--ink); border-radius: 26px; background: var(--surface); display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 17px; }
+  .square { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--strong); color: var(--on-strong); }
   .foot { font-size: 14px; color: var(--sub); padding-top: 20px; padding-bottom: 12px; }
   .foot a { color: inherit; }
   .foot p + p { margin-top: 8px; }
@@ -96,33 +93,37 @@
   /* Stop: one row per route */
   .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 14px; padding-top: 4px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
-  .chips button { flex: none; min-width: 48px; height: 44px; padding: 2px 13px 0; border: 2px solid var(--ink); border-radius: 8px; background: var(--surface); font-weight: 700; text-align: center; }
+  .chips button { flex: none; min-width: 48px; height: 44px; padding: 0 13px; border: 2px solid var(--ink); border-radius: 22px; background: var(--surface); font-weight: 700; text-align: center; }
   .chips button[aria-pressed="true"] { background: var(--strong); color: var(--on-strong); }
   .switch { display: flex; padding-bottom: 12px; }
-  .switch button { flex: 1; height: 44px; padding-top: 2px; border: 2px solid var(--ink); background: var(--surface); font-weight: 700; text-align: center; }
-  .switch button:first-child { border-radius: 8px 0 0 8px; }
-  .switch button:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
+  .switch button { flex: 1; height: 44px; border: 2px solid var(--ink); background: var(--surface); font-weight: 700; text-align: center; }
+  .switch button:first-child { border-radius: 22px 0 0 22px; }
+  .switch button:last-child { border-radius: 0 22px 22px 0; border-left: 0; }
   .switch button[aria-pressed="true"] { background: var(--strong); color: var(--on-strong); }
   .routes { background: var(--surface); flex: 1; }
-  .routes > ul > li { border-bottom: 1px solid var(--line); }
+  /* The line runs behind the route pills, from the first to the last */
+  .routes > ul > li { position: relative; }
+  .routes > ul > li::before { content: ''; position: absolute; left: 24px; top: 0; bottom: -1px; width: 10px; background: var(--rail); }
+  .routes > ul > li:first-child::before { top: 40px; }
+  .routes > ul > li:last-child::before { bottom: auto; height: 46px; }
+  .routes > ul > li:only-child::before { display: none; }
   .route { width: 100%; display: grid; grid-template-columns: minmax(58px, auto) minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 0; }
-  .tile { max-width: 92px; padding: 11px 8px 8px; border-radius: 6px; font-weight: 900; font-size: 20px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+  .tile { position: relative; justify-self: start; min-width: 58px; max-width: 92px; padding: 10px 8px; border-radius: 22px; box-shadow: 0 0 0 4px var(--surface); font-weight: 700; font-size: 20px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
   .tile.long { font-size: 14px; }
   .route .to { font-size: 18px; font-weight: 700; }
   .route .right { text-align: right; font-weight: 600; white-space: nowrap; }
-  .route .right b { font-size: 36px; font-weight: 900; line-height: 1; letter-spacing: -1px; }
+  .route .right b { font-size: 36px; font-weight: 700; line-height: 1; letter-spacing: -1px; }
   .live { color: var(--live); }
   .late { color: var(--late); }
   .route .all { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
   .route[aria-expanded="true"] .all svg { transform: rotate(180deg); }
   .route .right.small b { font-size: 26px; }
   .pair { display: flex; gap: 10px; }
-  .pair .btn:not(.ghost) { background: var(--strong); color: var(--on-strong); }
-  .detail { padding-bottom: 16px; }
+  .detail { padding: 0 0 16px 58px; }
   .detail ul { margin-bottom: 8px; }
   .detail li { display: flex; align-items: center; gap: 4px; min-height: 48px; }
   .detail .t { flex: 1; }
-  .detail .icon[aria-pressed="true"] { background: var(--signal); color: var(--navy); }
+  .detail .icon[aria-pressed="true"] { background: var(--rail); color: var(--on-rail); }
   .hint { padding: 16px 0 28px; }
   .empty { padding-top: 28px; padding-bottom: 28px; display: grid; gap: 14px; }
   .empty h2 { font-size: 22px; line-height: 1.2; }
@@ -133,24 +134,26 @@
   [data-theme="light"] .moon, [data-theme="dark"] .sun { display: none; }
 
   .searchbox { display: flex; align-items: center; gap: 4px; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 12px; }
-  .searchbox input { flex: 1; min-width: 0; height: 52px; padding: 2px 14px 0; font-size: 17px; border: 2px solid var(--ink); border-radius: 8px; background: var(--surface); }
+  .searchbox input { flex: 1; min-width: 0; height: 52px; padding: 0 18px; font-size: 17px; border: 2px solid var(--ink); border-radius: 26px; background: var(--surface); }
   .searchbox input::placeholder { color: var(--sub); opacity: 1; }
   .findnote { padding: 14px 0; }
   .foot .links, .walk-links { display: flex; flex-wrap: wrap; column-gap: 20px; }
   .foot .links { color: var(--ink); font-size: 16px; padding-bottom: 8px; }
   a.text-btn { display: inline-flex; align-items: center; color: inherit; }
-  .shared { display: flex; align-items: center; gap: 8px; padding-top: 10px; padding-bottom: 10px; background: var(--signal); color: var(--navy); }
+  .shared { display: flex; align-items: center; gap: 8px; padding-top: 10px; padding-bottom: 10px; background: var(--rail); color: var(--on-rail); }
   .shared p { flex: 1; }
-  .shared :focus-visible { outline-color: var(--navy); }
-  .is-shared { box-shadow: inset 4px 0 0 var(--signal); padding-left: 12px; }
-  dialog { width: min(440px, calc(100vw - 32px)); padding: 20px; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink); }
-  dialog::backdrop { background: rgba(8, 17, 28, 0.6); }
+  .shared :focus-visible { outline-color: currentColor; }
+  .is-shared { --surface: var(--tint); background: var(--tint); border-radius: 22px; }
+  .routes > ul > .is-shared { margin: 0 -10px; padding: 0 10px; }
+  .routes > ul > .is-shared::before { left: 34px; }
+  .detail .is-shared { margin-left: -12px; padding-left: 12px; }
+  dialog { width: min(440px, calc(100vw - 32px)); padding: 20px; border: 0; border-radius: 22px; background: var(--surface); color: var(--ink); }
+  dialog::backdrop { background: rgba(13, 11, 38, 0.6); }
   dialog h2 { font-size: 22px; line-height: 1.2; }
   dialog p { margin-top: 6px; }
   dialog .btn { margin-top: 12px; text-decoration: none; }
-  dialog .btn:not(.ghost) { background: var(--strong); color: var(--on-strong); }
-  dialog textarea { display: block; width: 100%; margin-top: 14px; padding: 12px; border: 2px solid var(--ink); border-radius: 8px; background: var(--ground); color: inherit; font: inherit; font-size: 17px; resize: vertical; }
-  #toast { position: fixed; z-index: 5; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: min(440px, calc(100vw - 32px)); padding: 13px 18px 11px; border-radius: 8px; background: var(--strong); color: var(--on-strong); font-weight: 600; }
+  dialog textarea { display: block; width: 100%; margin-top: 14px; padding: 12px; border: 2px solid var(--ink); border-radius: 14px; background: var(--ground); color: inherit; font: inherit; font-size: 17px; resize: vertical; }
+  #toast { position: fixed; z-index: 5; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: min(440px, calc(100vw - 32px)); padding: 12px 20px; border-radius: 24px; background: var(--strong); color: var(--on-strong); font-weight: 600; }
   #toast:empty { display: none; }
 </style>
 </head>
@@ -193,7 +196,7 @@ const ICON = {
   close: svg('<path d="M5 5l14 14M19 5L5 19"/>'),
   down: svg('<path d="M5 9l7 7 7-7"/>', 14),
   share: svg('<path d="M12 15V3M7 8l5-5 5 5M4 13v8h16v-8"/>'),
-  bus: '<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" style="flex:none"><rect x="2" y="3" width="32" height="27" rx="5" fill="#10233A"/><rect x="7" y="8" width="22" height="11" rx="1" fill="#FFC91F"/><circle cx="10" cy="25" r="2" fill="#FFC91F"/><circle cx="26" cy="25" r="2" fill="#FFC91F"/><path d="M7 30v3M29 30v3" stroke="#10233A" stroke-width="4"/></svg>'
+  bus: '<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" style="flex:none"><rect x="2" y="3" width="32" height="27" rx="5" fill="currentColor"/><rect x="7" y="8" width="22" height="11" rx="1" fill="var(--ground)"/><circle cx="10" cy="25" r="2" fill="var(--ground)"/><circle cx="26" cy="25" r="2" fill="var(--ground)"/><path d="M7 30v3M29 30v3" stroke="currentColor" stroke-width="4"/></svg>'
 };
 // Shows the current colours; the stylesheet picks which of the two icons
 const themeButton = `<button class="icon" data-act="theme" aria-label="Switch between light and dark colours">
@@ -409,7 +412,7 @@ const stale = b => b?.error && b.data ? `<p class="pad strip late">No connection
 const stopKind = id => ({ IR: 'Train station', GA: 'Luas stop' })[String(id || '').slice(4, 6)];
 const routeName = r => r === 'rail' ? 'Train' : r; // the timetable calls most trains just "rail"
 const stopLine = b => stopKind(b.stop_id) === 'Train station' ? 'Train station' : [stopKind(b.stop_id), b.stop_code && (stopKind(b.stop_id) ? esc(b.stop_code) : 'Stop ' + esc(b.stop_code)), (b.stop_direction || b.direction) && 'towards ' + esc(b.stop_direction || b.direction)].filter(Boolean).join(' ');
-const failed = id => `<section class="pad empty"><h2>Departures didn't load</h2><p>Check your connection, then try again.</p><button class="btn signal" data-act="retry" data-id="${esc(id)}">Try again</button></section>`;
+const failed = id => `<section class="pad empty"><h2>Departures didn't load</h2><p>Check your connection, then try again.</p><button class="btn" data-act="retry" data-id="${esc(id)}">Try again</button></section>`;
 const directions = id => {
   const b = boards[id]?.data;
   return b?.stop_lat ? `<a class="text-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${esc(b.stop_lat)},${esc(b.stop_lon)}&travelmode=walking">Directions</a>` : '';
@@ -511,10 +514,10 @@ function homeView() {
 
 // White or navy text, whichever reads better on the operator's colour
 function tileStyle(hex) {
-  const c = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#10233A';
+  const c = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#4A4680';
   const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   const whiteContrast = 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
-  return `background:${c};color:${whiteContrast >= 4.5 ? '#FFFFFF' : '#10233A'}`;
+  return `background:${c};color:${whiteContrast >= 4.5 ? '#FFFFFF' : '#1B1846'}`;
 }
 const statusOf = d => d.delay_minutes >= 2 ? `<span class="late">${d.delay_minutes} min late</span>` : d.has_live_data ? '<span class="live">Live</span>' : '<span class="sub">Timetable</span>';
 
@@ -761,7 +764,7 @@ $feedback.querySelector('form').addEventListener('submit', async e => {
 
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#0D1A29' : '#E6ECF1';
+  document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#1A1742' : '#FFFFFF';
 }
 
 const actions = {
