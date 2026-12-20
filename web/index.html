@@ -822,6 +822,101 @@
     font-size: 0.82rem;
     color: var(--green);
   }
+
+  /* ===== Board usability: tap targets, stop header, live status, list ===== */
+
+  /* Tap targets: small icons keep their look but get a 44px hit area */
+  #favouriteToggle, #liveInfoToggle, #themeToggle,
+  .fav-chip-remove, .active-alert-clear, #bellHintDismiss {
+    position: relative;
+  }
+  #favouriteToggle::after, #liveInfoToggle::after, #themeToggle::after,
+  .fav-chip-remove::after, .active-alert-clear::after, #bellHintDismiss::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 44px; height: 44px;
+    transform: translate(-50%, -50%);
+  }
+  /* Row actions sit side by side, so they get real 40x44 boxes instead */
+  .row {
+    grid-template-columns: 2.4rem 1fr auto 40px 40px;
+    gap: 0.4rem;
+    padding: 0.35rem 0.25rem 0.35rem 0.75rem;
+  }
+  .row-bell, .row-share-trip {
+    width: 40px;
+    height: 44px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+  }
+  .row-bell:active, .row-share-trip:active { background: var(--hover-bg); }
+  .row-bell svg, .row-share-trip svg { width: 18px; height: 18px; }
+  /* A cancelled row has no buttons: let the badge span the empty columns */
+  .row.cancelled-row .due { grid-column: 3 / -1; padding-right: 0.5rem; }
+
+  /* Stop name on one line, stop number + direction always visible below */
+  #boardHeader { align-items: flex-start; }
+  #boardHeader h2 {
+    white-space: normal;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  #boardHeader .stop-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #boardHeader .stop-sub {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--amber);
+    margin-top: 0.15rem;
+  }
+  #boardHeader .title-row { align-items: flex-start; }
+  #favouriteToggle, #liveInfoToggle { margin-top: 0.2rem; }
+  #lastUpdated { white-space: nowrap; padding-top: 0.25rem; }
+
+  /* Minutes are always full-strength; live tracking shown by a dot */
+  .row .due .mins.no-data { color: var(--text); }
+  .row .due { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+  .live-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    margin-right: 4px;
+    vertical-align: 2px;
+    animation: live-pulse 2s ease-in-out infinite;
+  }
+  .delay-tag { font-size: 0.62rem; font-weight: 700; }
+  @keyframes live-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+  @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+  /* Bell tip sits above the board, where people actually see it */
+  #bellHint { margin: 0 0 0.75rem; }
+
+  /* Shorter list with a "show later" button */
+  #showMoreBtn {
+    display: block;
+    width: 100%;
+    margin: 0.6rem 0 0;
+    min-height: 44px;
+    background: var(--panel);
+    border: 1px solid var(--panel-edge);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #showMoreBtn:active { background: var(--hover-bg); }
 </style>
 </head>
 <body>
@@ -858,8 +953,8 @@
   </div>
 
   <div id="liveInfoPanel" class="hidden">
-    <strong style="color: var(--green);">Green number</strong> - this bus is currently being tracked, time includes real delay data.<br />
-    <strong style="color: var(--text-dim);">Grey number</strong> - no live signal yet for this trip, usually because it's further away or hasn't started. Time shown is from the timetable only.<br />
+    <strong style="color: var(--green);"><span class="live-dot"></span>Dot</strong> - this bus is currently being tracked, time includes real delay data.<br />
+    <strong style="color: var(--text);">No dot</strong> - no live signal yet for this trip, usually because it's further away or hasn't started. Time shown is from the timetable only.<br />
     <strong style="color: var(--red);">Cancelled</strong> - this service has been cancelled or is skipping this stop.
   </div>
 
@@ -880,13 +975,14 @@
     <button id="sharedTripBannerDismiss" title="Dismiss">&times;</button>
   </div>
 
-  <div id="board" class="board hidden"></div>
   <div id="bellHint" class="bell-hint hidden">
     <span>Tap the bell to get notified exactly when it's time to leave</span>
     <button id="bellHintDismiss">Got it</button>
   </div>
+  <div id="board" class="board hidden"></div>
+  <button id="showMoreBtn" class="hidden"></button>
   <p id="boardLegend" class="board-legend hidden">
-    min &middot; <span class="on-time">green</span> = live &middot; <span class="no-data">grey</span> = scheduled &middot; <span class="cancelled-label" style="font-size:0.6rem;">cancelled</span> = no service
+    <span class="live-dot"></span>live tracking &middot; no dot = timetable only &middot; ' = minutes &middot; <span class="cancelled-label" style="font-size:0.6rem;">cancelled</span> = no service
   </p>
 
   <button id="installBtn">Install app on this device</button>
@@ -1175,10 +1271,35 @@
 
   function renderBoardFromCache() {
     if (lastBoardUpcoming.length > 0) {
-      board.innerHTML = lastBoardUpcoming.map(rowHtml).join('');
-      attachBellHandlers();
+      renderBoardRows(lastBoardUpcoming);
     }
   }
+
+  // --- Show the first few departures, with a button for the rest ------
+  const BOARD_ROW_LIMIT = 8;
+  let showAllDepartures = false;
+  const showMoreBtn = document.getElementById('showMoreBtn');
+
+  function renderBoardRows(upcoming) {
+    const visible = showAllDepartures ? upcoming : upcoming.slice(0, BOARD_ROW_LIMIT);
+    board.innerHTML = visible.map(rowHtml).join('');
+    attachBellHandlers();
+
+    const hiddenCount = upcoming.length - BOARD_ROW_LIMIT;
+    if (hiddenCount > 0) {
+      showMoreBtn.textContent = showAllDepartures
+        ? 'Show fewer departures'
+        : `Show ${hiddenCount} later departure${hiddenCount === 1 ? '' : 's'}`;
+      showMoreBtn.classList.remove('hidden');
+    } else {
+      showMoreBtn.classList.add('hidden');
+    }
+  }
+
+  showMoreBtn.addEventListener('click', () => {
+    showAllDepartures = !showAllDepartures;
+    renderBoardFromCache();
+  });
 
   function renderFavourites() {
     renderActiveAlertsPanel();
@@ -1395,6 +1516,7 @@
         // Cancelled services are skipped entirely - no point alerting
         // someone to rush for a bus that isn't coming.
         const depRes = await fetch(`/api/departures/${fav.stop_id}`);
+        if (!depRes.ok) throw new Error('Departures unavailable'); // not the same as "it has left"
         const depData = await depRes.json();
         const upcoming = (depData.upcoming || []).filter(d => !d.cancelled);
 
@@ -1535,8 +1657,11 @@
       const distanceHtml = (r.distance_km !== undefined)
         ? `<span class="sid">${r.distance_km < 1 ? Math.round(r.distance_km * 1000) + ' m' : r.distance_km.toFixed(1) + ' km'}</span>`
         : '';
+      // NTA stop IDs say what stops there: IR is Irish Rail, GA is Luas
+      const kind = { IR: 'Train station', GA: 'Luas stop' }[r.stop_id.slice(4, 6)];
+      const kindHtml = kind ? `<span class="sid">${kind}</span>` : '';
       return `<div class="search-result" data-id="${r.stop_id}" data-name="${escapeHtml(r.stop_name)}" data-direction="${escapeHtml(r.direction || '')}">
-         ${escapeHtml(r.stop_name)} ${distanceHtml} ${codeHtml} ${directionHtml}
+         ${escapeHtml(r.stop_name)} ${distanceHtml} ${kindHtml} ${kind === 'Train station' ? '' : codeHtml + ' ' + directionHtml}
        </div>`;
     }).join('');
     searchResults.classList.remove('hidden');
@@ -1617,6 +1742,13 @@
     localStorage.setItem('lastStopId', stopId);
     localStorage.setItem('lastStopName', stopName);
 
+    // A different stop: start from a clean board so the skeleton shows
+    // once, instead of the previous stop's rows sitting there meanwhile
+    lastBoardUpcoming = [];
+    showAllDepartures = false;
+    board.classList.add('hidden');
+    showMoreBtn.classList.add('hidden');
+
     searchInput.value = '';
     searchResults.classList.add('hidden');
     emptyState.classList.add('hidden');
@@ -1633,28 +1765,39 @@
   }
 
   function updateStopNameLabel() {
-    const directionHtml = currentStopDirection
-      ? ` <span class="stop-direction">&rarr; towards ${escapeHtml(currentStopDirection)}</span>`
+    // Name on its own line; stop number + direction on a second line
+    // that never gets cut off - that's how people pick the right side of
+    // the road
+    const parts = [];
+    if (currentStopCode) parts.push(`Stop ${escapeHtml(currentStopCode)}`);
+    if (currentStopDirection) parts.push(`&rarr; towards ${escapeHtml(currentStopDirection)}`);
+    const subHtml = parts.length
+      ? `<span class="stop-sub">${parts.join(' &middot; ')}</span>`
       : '';
-    const codeHtml = currentStopCode
-      ? ` <span class="stop-direction">&middot; Stop ${escapeHtml(currentStopCode)}</span>`
-      : '';
-    stopNameLabel.innerHTML = `${escapeHtml(currentStopName)}${codeHtml}${directionHtml}`;
+    stopNameLabel.innerHTML = `<span class="stop-name">${escapeHtml(currentStopName)}</span>${subHtml}`;
   }
 
   async function loadBoard() {
     if (!currentStopId) return;
-    loadingState.classList.remove('hidden');
+    const stopId = currentStopId;
+    // Only show the skeleton when there's nothing on screen yet - on a
+    // background refresh the old rows stay put and are swapped in place,
+    // so the board no longer jumps down every 30 seconds
+    const isFirstLoad = lastBoardUpcoming.length === 0 && board.classList.contains('hidden');
+    if (isFirstLoad) loadingState.classList.remove('hidden');
 
     try {
-      const res = await fetch(`/api/departures/${currentStopId}`);
+      const res = await fetch(`/api/departures/${stopId}`);
+      if (!res.ok) throw new Error('Departures unavailable');
       const data = await res.json();
+      if (stopId !== currentStopId) return; // another stop was chosen meanwhile
       renderBoard(data);
     } catch (e) {
+      if (stopId !== currentStopId) return;
       board.innerHTML = '<div id="emptyState">Could not reach the server. Is app.py still running?</div>';
       board.classList.remove('hidden');
     } finally {
-      loadingState.classList.add('hidden');
+      if (stopId === currentStopId) loadingState.classList.add('hidden');
     }
   }
 
@@ -1725,11 +1868,11 @@
       board.classList.remove('hidden');
       boardLegend.classList.add('hidden');
       bellHint.classList.add('hidden');
+      showMoreBtn.classList.add('hidden');
     } else {
-      board.innerHTML = upcoming.map(rowHtml).join('');
+      renderBoardRows(upcoming);
       board.classList.remove('hidden');
       boardLegend.classList.remove('hidden');
-      attachBellHandlers();
       maybeShowBellHint();
     }
 
@@ -1810,6 +1953,14 @@
       }
     }
 
+    // Live trips get a dot (and a "+N late" tag), so status no longer
+    // depends on telling green from grey or red
+    const liveDot = dep.has_live_data ? '<span class="live-dot" aria-hidden="true"></span>' : '';
+    const lateBy = dep.has_live_data ? Math.round(dep.delay_minutes) : 0;
+    const delayTag = lateBy >= 2
+      ? `<span class="delay-tag ${statusClass}">+${lateBy} late</span>`
+      : '';
+
     return `
       <div class="row ${isTarget ? 'alert-target' : ''} ${isShared ? 'shared-trip-highlight' : ''}">
         <div class="route">${badgeHtml}${escapeHtml(dep.route)}</div>
@@ -1818,7 +1969,8 @@
           <span class="sched">sched ${dep.scheduled_time}</span>
         </div>
         <div class="due">
-          <span class="mins ${statusClass}">${dep.due_in_minutes}'</span>
+          <span class="mins ${statusClass}">${liveDot}${dep.due_in_minutes}'</span>
+          ${delayTag}
         </div>
         <button class="row-bell ${isTarget ? 'active' : ''}"
                 data-route="${escapeHtml(dep.route)}"

@@ -10,7 +10,7 @@ import time
 
 import requests
 
-ORS_URL = "https://api.openrouteservice.org/v2/directions/foot-walking"
+ORS_URL = "https://api.heigit.org/openrouteservice/v2/directions/foot-walking"
 
 # Cache walk times for a few minutes - keyed on rounded coordinates so
 # minor GPS jitter doesn't trigger a fresh API call every time.
@@ -52,7 +52,9 @@ def get_walk_time_minutes(api_key, from_lat, from_lon, to_lat, to_lon):
         data = response.json()
         duration_seconds = data["routes"][0]["summary"]["duration"]
         minutes = duration_seconds / 60.0
-    except (requests.exceptions.RequestException, KeyError, IndexError):
+    except (requests.exceptions.RequestException, KeyError, IndexError) as e:
+        # Leave-now alerts depend on this, so don't let it fail unnoticed
+        print(f"Walking route: request failed ({type(e).__name__}: {e}).", flush=True)
         return None
 
     _walk_time_cache[key] = {"minutes": minutes, "fetched_at": time.time()}

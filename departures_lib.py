@@ -46,8 +46,12 @@ WEEKDAY_COLUMNS = ["monday", "tuesday", "wednesday", "thursday",
 # simple in-memory cache does that: whoever asks first after 60 seconds
 # have passed triggers the real call; everyone else in that window gets
 # the same cached result.
-_live_cache = {"data": {"stops": {}, "cancelled_trips": set()}, "fetched_at": 0}
+_live_cache = {"data": {"stops": {}, "cancelled_trips": set()}, "fetched_at": 0, "tried_at": 0}
 _CACHE_TTL_SECONDS = 60
+# If the feed refuses or fails, keep using the last good data this long.
+# Delays change slowly, so a few minutes old still beats no live data.
+_STALE_LIMIT_SECONDS = 5 * 60
+_live_cache_lock = threading.Lock()
 
 # Set by app.py while the daily schedule database rebuild is running. The
 # rebuild is the most memory-hungry thing this service does, and fetching +
@@ -61,9 +65,19 @@ schedule_refresh_in_progress = threading.Event()
 def get_cached_live_delays(api_key: str):
     """Returns the live data dict, only calling the real API if the cached
     copy is older than the TTL. Shared across all requests/users."""
+    if time.time() - _live_cache["fetched_at"] < _CACHE_TTL_SECONDS:
+        return _live_cache["data"]
+
+    # One caller at a time: several boards loading at the moment the cache
+    # expires would otherwise each call the API and break the limit.
+    with _live_cache_lock:
+        return _refresh_live_cache(api_key)
+
+
+def _refresh_live_cache(api_key: str):
     now = time.time()
     if now - _live_cache["fetched_at"] < _CACHE_TTL_SECONDS:
-        return _live_cache["data"]
+        return _live_cache["data"]  # another caller just refreshed it
 
     if schedule_refresh_in_progress.is_set():
         # Serve the last good (slightly stale) data if there is any;
@@ -74,10 +88,21 @@ def get_cached_live_delays(api_key: str):
         raise requests.exceptions.ConnectionError(
             "Schedule refresh in progress; live data paused")
 
-    data = fetch_live_delays(api_key)
-    _live_cache["data"] = data
-    _live_cache["fetched_at"] = now
-    return data
+    # Failed calls count towards the limit too, so wait before retrying
+    error = requests.exceptions.ConnectionError("Live feed failed recently")
+    if now - _live_cache["tried_at"] >= _CACHE_TTL_SECONDS:
+        _live_cache["tried_at"] = now
+        try:
+            _live_cache["data"] = fetch_live_delays(api_key)
+            _live_cache["fetched_at"] = now
+            return _live_cache["data"]
+        except requests.exceptions.RequestException as e:
+            print(f"Live feed: request failed ({e}).", flush=True)
+            error = e
+
+    if now - _live_cache["fetched_at"] < _STALE_LIMIT_SECONDS:
+        return _live_cache["data"]
+    raise error
 
 
 def get_connection():
@@ -607,42 +632,36 @@ def get_stats_summary():
 
 
 
-def search_stops(conn, search_term: str, limit: int = 20):
-    if has_stop_code(conn):
-        rows = conn.execute(
-            """
-            SELECT stop_id, stop_name, stop_lat, stop_lon, stop_code
-            FROM stops
-            WHERE stop_name LIKE ? OR stop_code LIKE ?
-            ORDER BY stop_name
-            LIMIT ?
-            """,
-            (f"%{search_term}%", f"%{search_term}%", limit),
-        ).fetchall()
-        return [
-            {
-                "stop_id": r[0], "stop_name": r[1], "lat": r[2], "lon": r[3],
-                "stop_code": r[4],
-                "direction": get_stop_direction(conn, r[0]),
-            }
-            for r in rows
-        ]
+# NTA stop IDs say what stops there: IR is Irish Rail, GA is Luas. The stop
+# names don't ("Mullingar" is the train station), so searches like
+# "mullingar train" need these words added to find it.
+_STOP_KIND_SQL = """CASE substr(stop_id, 5, 2)
+    WHEN 'IR' THEN ' train rail station' WHEN 'GA' THEN ' luas stop' ELSE '' END"""
 
-    # Fallback for schedule data that doesn't include stop_code at all
+
+def search_stops(conn, search_term: str, limit: int = 20):
+    # Some schedule data doesn't include stop_code at all
+    code = "stop_code" if has_stop_code(conn) else "NULL"
+
+    # Every word must match. The first must be in the name itself, so that
+    # typing "sta" doesn't bring up every train station.
+    first, *rest = search_term.split() or [""]
+    matches = " AND ".join(
+        ["stop_name LIKE ?"] + [f"stop_name || {_STOP_KIND_SQL} LIKE ?"] * len(rest))
     rows = conn.execute(
-        """
-        SELECT stop_id, stop_name, stop_lat, stop_lon
+        f"""
+        SELECT stop_id, stop_name, stop_lat, stop_lon, {code}
         FROM stops
-        WHERE stop_name LIKE ?
-        ORDER BY stop_name
+        WHERE ({matches}) OR {code} LIKE ?
+        ORDER BY substr(stop_id, 5, 2) = 'IR' DESC, stop_name -- train stations first
         LIMIT ?
         """,
-        (f"%{search_term}%", limit),
+        [f"%{word}%" for word in (first, *rest, search_term)] + [limit],
     ).fetchall()
     return [
         {
             "stop_id": r[0], "stop_name": r[1], "lat": r[2], "lon": r[3],
-            "stop_code": None,
+            "stop_code": r[4],
             "direction": get_stop_direction(conn, r[0]),
         }
         for r in rows
@@ -771,6 +790,9 @@ def fetch_live_delays(api_key: str):
     return {"stops": stop_info, "cancelled_trips": cancelled_trip_ids}
 
 
+_DAY_SECONDS = 24 * 60 * 60
+
+
 def get_live_board(conn, stop_id: str, api_key: str, lookahead_minutes: int = 90):
     """Returns a ready-to-serialize list of upcoming departures for a stop,
     combining today's schedule with live delay and cancellation data."""
@@ -778,8 +800,21 @@ def get_live_board(conn, stop_id: str, api_key: str, lookahead_minutes: int = 90
     now = datetime.now(IE_TZ)
     now_seconds = now.hour * 3600 + now.minute * 60 + now.second
 
-    service_ids = get_active_service_ids(conn, today)
-    scheduled = get_scheduled_departures(conn, stop_id, service_ids)
+    lookahead_seconds = lookahead_minutes * 60
+
+    # The timetable counts past midnight on the day a service started (00:15
+    # is 24:15 the day before), so around midnight a neighbouring day's
+    # services are due too. Each is (trip row, seconds since today's midnight).
+    days = [0]
+    if now.hour < 12:
+        days.append(-1)
+    if now_seconds + lookahead_seconds >= _DAY_SECONDS:
+        days.append(1)
+    scheduled = []
+    for day in days:
+        service_ids = get_active_service_ids(conn, today + timedelta(days=day))
+        for row in get_scheduled_departures(conn, stop_id, service_ids):
+            scheduled.append((row, gtfs_time_to_seconds(row[1]) + day * _DAY_SECONDS))
 
     try:
         live_data = get_cached_live_delays(api_key)
@@ -791,16 +826,10 @@ def get_live_board(conn, stop_id: str, api_key: str, lookahead_minutes: int = 90
     stop_info = live_data["stops"]
     cancelled_trip_ids = live_data["cancelled_trips"]
 
-    lookahead_seconds = lookahead_minutes * 60
     upcoming = []
 
-    for trip_id, arrival_time, route_id, headsign, short_name, long_name, route_type, agency_id in scheduled:
-        scheduled_seconds = gtfs_time_to_seconds(arrival_time)
-
-        if scheduled_seconds < now_seconds:
-            continue
-        if scheduled_seconds > now_seconds + lookahead_seconds:
-            continue
+    for row, scheduled_seconds in scheduled:
+        trip_id, _, route_id, headsign, short_name, long_name, route_type, agency_id = row
 
         info = stop_info.get((trip_id, stop_id))
         delay_seconds = info["delay"] if info else None
@@ -821,10 +850,19 @@ def get_live_board(conn, stop_id: str, api_key: str, lookahead_minutes: int = 90
         if delay_seconds is not None and delay_seconds < IMPLAUSIBLE_EARLY_THRESHOLD_SECONDS:
             delay_seconds = None
 
-        expected_seconds = scheduled_seconds + (delay_seconds or 0)
+        # Filter on when the bus is really expected, not its scheduled time -
+        # otherwise a late bus vanishes while people are still waiting for it.
+        # A cancelled service has no expected time, so it keeps its slot.
+        expected_seconds = scheduled_seconds
+        if delay_seconds is not None and not is_cancelled:
+            expected_seconds += delay_seconds
+
+        if not now_seconds <= expected_seconds <= now_seconds + lookahead_seconds:
+            continue
+
         route_display = short_name or long_name or route_id
 
-        sched_h, sched_m = divmod(scheduled_seconds // 60, 60)
+        sched_h, sched_m = divmod(scheduled_seconds % _DAY_SECONDS // 60, 60)
 
         agency_name = get_agency_name(conn, agency_id)
         operator_badge = classify_operator(route_type, agency_name, short_name, long_name)
