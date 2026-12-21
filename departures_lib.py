@@ -190,11 +190,15 @@ def get_nearby_stops(conn, lat: float, lon: float, limit: int = 8, radius_km: fl
             "stop_id": stop_id, "stop_name": stop_name,
             "lat": stop_lat, "lon": stop_lon, "stop_code": stop_code,
             "distance_km": round(distance_km, 2),
-            "direction": get_stop_direction(conn, stop_id),
         })
 
+    # Look up directions only for the stops we return. Doing it for every
+    # stop in the box meant about 1,000 slow queries in central Dublin.
     candidates.sort(key=lambda s: s["distance_km"])
-    return candidates[:limit]
+    nearest = candidates[:limit]
+    for stop in nearest:
+        stop["direction"] = get_stop_direction(conn, stop["stop_id"])
+    return nearest
 
 
 # --- Operator/mode identification ----------------------------------------
